@@ -1,33 +1,9 @@
-/* eslint-disable @next/next/no-img-element */
-
-export default function AppLoading() {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-5 py-20">
-      {/* Isotipo PNG directo — sin wrapper con fondo */}
-      <img
-        src="/brand/logos_PNG_transparente/isotipo_color.png"
-        alt="ManosCerca"
-        width={48}
-        height={58}
-        className="animate-[app-loading-fade_0.6s_ease-out_forwards]"
-      />
-
-      {/* Barra de carga skeleton */}
-      <div className="h-1 w-24 overflow-hidden rounded-full bg-[#EAF2FF]">
-        <div className="h-full w-full origin-left animate-[app-loading-bar_1.6s_ease-in-out_infinite] rounded-full bg-[#0165F0]/50" />
-      </div>
-
-      <style>{`
-        @keyframes app-loading-fade {
-          from { opacity: 0; transform: translateY(6px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes app-loading-bar {
-          0%   { transform: scaleX(0); }
-          50%  { transform: scaleX(1); }
-          100% { transform: scaleX(0); }
-        }
-      `}</style>
-    </div>
-  );
+export default function Loading() {
+  return <div role="status" className="mx-auto grid w-full max-w-2xl gap-4 py-3 motion-safe:animate-pulse">
+    <span className="sr-only">Cargando ManosCerca…</span>
+    <div className="h-7 w-44 rounded-xl bg-brand-border" />
+    {[1, 2, 3].map(row => <div key={row} className="flex gap-4 rounded-2xl border border-brand-border bg-white p-5">
+      <div className="size-12 rounded-xl bg-brand-ice" /><div className="flex-1 space-y-3"><div className="h-4 w-2/3 rounded bg-brand-ice" /><div className="h-3 w-1/2 rounded bg-brand-ice" /></div>
+    </div>)}
+  </div>;
 }

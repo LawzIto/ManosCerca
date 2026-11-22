@@ -28,7 +28,7 @@ export default async function NotificationsPage() {
   return (
     <>
       <header className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold tracking-tight">Notificaciones</h1>
+        <div><h1 className="text-2xl font-bold tracking-tight">Notificaciones</h1><p className="text-sm text-brand-slate">Actividad reciente</p></div>
         {hasUnread && (
           <ActionButton
             action={markAllNotificationsRead}
@@ -53,8 +53,8 @@ export default async function NotificationsPage() {
                   <button
                     type="submit"
                     className={cn(
-                      "flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors hover:bg-muted/50",
-                      unread && "border-primary/30 bg-primary/5",
+                      "flex w-full items-start gap-3 rounded-2xl border bg-white p-4 text-left transition-colors hover:bg-muted/50",
+                      unread && "border-brand-electric/30 bg-brand-ice",
                     )}
                   >
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">

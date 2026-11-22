@@ -1,7 +1,18 @@
 // Service worker de ManosCerca: recibe notificaciones push y abre su enlace al tocarlas.
 // El payload lo envía la Edge Function `send-push`: { title, body, link, tag }.
 
-self.addEventListener("install", () => self.skipWaiting());
+const OFFLINE_CACHE = "manoscerca-offline-v1";
+self.addEventListener("install", (event) => event.waitUntil((async () => {
+  const cache = await caches.open(OFFLINE_CACHE);
+  await cache.add("/sin-conexion.html");
+  await self.skipWaiting();
+})()));
+self.addEventListener("fetch", (event) => {
+  if (event.request.mode === "navigate" && event.request.method === "GET") {
+    event.respondWith(fetch(event.request).catch(async () =>
+      (await caches.match("/sin-conexion.html")) || Response.error()));
+  }
+});
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener("push", (event) => {

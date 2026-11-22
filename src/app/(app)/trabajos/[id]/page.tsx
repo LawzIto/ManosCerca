@@ -1,13 +1,15 @@
-import { ArrowLeft, Clock, Star } from "lucide-react";
+import { ArrowLeft, Clock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
 import { ActionButton } from "@/components/action-button";
+import { ClientAddressCard } from "@/components/jobs/client-address-card";
+import { FinancialBreakdown } from "@/components/jobs/financial-breakdown";
+import { OrderTimeline } from "@/components/jobs/order-timeline";
 import { ProposalForm } from "@/components/proposals/proposal-form";
 import { RealtimeRefresh } from "@/components/realtime-refresh";
-import { ContactCard } from "@/components/requests/contact-card";
 import { RequestSummary } from "@/components/requests/request-summary";
 import { ReviewSection } from "@/components/reviews/review-section";
 import { WorkerTracker } from "@/components/tracking/worker-tracker";
@@ -19,7 +21,7 @@ import { getSignedRequestImages } from "@/lib/requests/signed-images";
 import { createClient } from "@/lib/supabase/server";
 import type { Enums } from "@/types/database";
 
-export const metadata: Metadata = { title: "Trabajo" };
+export const metadata: Metadata = { title: "Detalle de Trabajo" };
 
 export default async function JobDetailPage({ params }: PageProps<"/trabajos/[id]">) {
   const { id } = await params;
@@ -28,12 +30,10 @@ export default async function JobDetailPage({ params }: PageProps<"/trabajos/[id
   const profile = await requireRole("professional");
   const supabase = await createClient();
 
-  // RLS: visible si está pendiente o si está asignada a este profesional.
-  // `proposals` solo trae la cotización propia.
   const { data: job, error } = await supabase
     .from("service_requests")
     .select(
-      `id, title, description, address, latitude, longitude, budget_estimate, image_urls, status, created_at, professional_id, distance_km,
+      `id, title, description, address, latitude, longitude, budget_estimate, image_urls, status, created_at, started_at, completed_at, professional_id, distance_km,
        category:categories(slug, name),
        client:profiles!service_requests_client_id_fkey(full_name, rating_avg, rating_count),
        proposals!proposals_request_id_fkey(id, price, message, eta_minutes, status)`,
@@ -49,9 +49,10 @@ export default async function JobDetailPage({ params }: PageProps<"/trabajos/[id
 
   const isAssignedToMe = job.professional_id === profile.id;
   const myProposal = job.proposals[0];
+  const orderPrice = myProposal?.price ?? job.budget_estimate ?? 60000;
 
   return (
-    <>
+    <div className="flex flex-col gap-4 pb-20 md:pb-6">
       <RealtimeRefresh
         channel={`trabajo-${job.id}`}
         subscriptions={[
@@ -60,107 +61,164 @@ export default async function JobDetailPage({ params }: PageProps<"/trabajos/[id
         ]}
       />
 
-      <Link
-        href={isAssignedToMe ? "/trabajos/mios" : "/trabajos"}
-        className="flex items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        {isAssignedToMe ? "Mis trabajos" : "Trabajos disponibles"}
-      </Link>
-
-      <RequestSummary request={jobWithSignedImages} />
-
-      {job.client && (
-        <p className="flex items-center gap-1 text-sm text-muted-foreground">
-          Cliente: <span className="font-medium text-foreground">{job.client.full_name || "Sin nombre"}</span>
-          {job.client.rating_count > 0 && (
-            <>
-              <Star className="ml-1 size-3 fill-current" aria-hidden />
-              {job.client.rating_avg} ({job.client.rating_count})
-            </>
-          )}
-        </p>
-      )}
+      {/* Header con botón atrás */}
+      <div className="flex items-center gap-2">
+        <Link
+          href={isAssignedToMe ? "/trabajos/mios" : "/trabajos"}
+          className="inline-flex size-9 items-center justify-center rounded-xl border border-[#E3E9F3] bg-white text-[#0B1F3A] hover:bg-[#EEF3FC] transition-colors"
+          aria-label="Volver"
+        >
+          <ArrowLeft className="size-4" />
+        </Link>
+        <span className="text-sm font-semibold text-[#0B1F3A]">
+          {isAssignedToMe ? `Orden #${job.id.slice(0, 8)}` : "Detalle de Solicitud"}
+        </span>
+      </div>
 
       {isAssignedToMe ? (
         job.status === "completado" ? (
-          <ReviewSection
-            requestId={job.id}
-            userId={profile.id}
-            counterpartName={job.client?.full_name || "el cliente"}
-          />
-        ) : (
-          <AssignedJobActions jobId={job.id} status={job.status} clientLat={job.latitude} clientLng={job.longitude} clientAddress={job.address} />
-        )
-      ) : myProposal?.status === "pendiente" ? (
-        <section className="space-y-3 rounded-lg border p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="font-semibold">Tu cotización</h2>
-              <p className="text-sm text-muted-foreground">Esperando la respuesta del cliente.</p>
-            </div>
-            <p className="text-lg font-semibold">{formatCurrency(myProposal.price)}</p>
+          <div className="flex flex-col gap-4">
+            <OrderTimeline
+              status={job.status}
+              startedAt={job.started_at}
+              completedAt={job.completed_at}
+            />
+            <ReviewSection
+              requestId={job.id}
+              userId={profile.id}
+              counterpartName={job.client?.full_name || "el cliente"}
+            />
           </div>
-          {myProposal.message && <p className="text-sm text-muted-foreground">{myProposal.message}</p>}
-          {myProposal.eta_minutes != null && (
-            <p className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Clock className="size-3" aria-hidden />
-              Llegas en ~{myProposal.eta_minutes} min
-            </p>
-          )}
-          <ActionButton
-            variant="outline"
-            action={withdrawProposal.bind(null, myProposal.id, job.id)}
-            confirmMessage="¿Retirar tu cotización? Podrás volver a cotizar mientras la solicitud siga abierta."
-            successMessage="Cotización retirada"
-            pendingLabel="Retirando…"
-          >
-            Retirar cotización
-          </ActionButton>
-        </section>
-      ) : job.status === "pendiente" ? (
-        <section className="space-y-3">
-          <h2 className="font-semibold">
-            {myProposal ? "Volver a cotizar" : "Envía tu cotización"}
-          </h2>
-          <ProposalForm
-            requestId={job.id}
-            defaults={
-              myProposal
-                ? { price: myProposal.price, etaMinutes: myProposal.eta_minutes, message: myProposal.message }
-                : undefined
-            }
+        ) : (
+          <AssignedJobSection
+            jobId={job.id}
+            status={job.status}
+            startedAt={job.started_at}
+            completedAt={job.completed_at}
+            clientLat={job.latitude}
+            clientLng={job.longitude}
+            clientAddress={job.address}
+            clientName={job.client?.full_name}
+            clientRating={job.client?.rating_avg}
+            price={orderPrice}
           />
-        </section>
+        )
       ) : (
-        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-          Esta solicitud ya no está disponible.
-        </p>
+        <>
+          {/* Resumen de la Solicitud del Cliente */}
+          <RequestSummary request={jobWithSignedImages} />
+
+          {/* Estado de Cotización Propia */}
+          {myProposal?.status === "pendiente" ? (
+            <div className="flex flex-col gap-3 rounded-2xl border border-[#0866FF]/30 bg-white p-5 shadow-xs">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-bold text-[#0B1F3A]">Tu cotización enviada</h3>
+                  <p className="text-xs text-[#5B6B82]">Esperando respuesta del cliente.</p>
+                </div>
+                <span className="text-base font-bold text-[#12805C]">
+                  {formatCurrency(myProposal.price)}
+                </span>
+              </div>
+
+              {myProposal.message && (
+                <p className="rounded-xl bg-[#F4F7FC] p-3 text-xs text-[#0B1F3A]">
+                  &ldquo;{myProposal.message}&rdquo;
+                </p>
+              )}
+
+              {myProposal.eta_minutes != null && (
+                <p className="flex items-center gap-1.5 text-xs text-[#5B6B82]">
+                  <Clock className="size-3.5 text-[#0866FF]" />
+                  Llegada estimada en ~{myProposal.eta_minutes} minutos
+                </p>
+              )}
+
+              <ActionButton
+                variant="outline"
+                className="mt-2 h-11 rounded-xl text-xs font-semibold text-[#5B6B82]"
+                action={withdrawProposal.bind(null, myProposal.id, job.id)}
+                confirmMessage="¿Retirar tu cotización? Podrás volver a cotizar mientras la solicitud siga abierta."
+                successMessage="Cotización retirada"
+                pendingLabel="Retirando…"
+              >
+                Retirar cotización
+              </ActionButton>
+            </div>
+          ) : job.status === "pendiente" ? (
+            <ProposalForm
+              requestId={job.id}
+              defaults={
+                myProposal
+                  ? { price: myProposal.price, etaMinutes: myProposal.eta_minutes, message: myProposal.message }
+                  : undefined
+              }
+            />
+          ) : (
+            <div className="rounded-2xl border border-dashed border-[#E3E9F3] bg-white p-6 text-center text-xs text-[#5B6B82]">
+              Esta solicitud ya fue asignada o no está disponible.
+            </div>
+          )}
+        </>
       )}
-    </>
+    </div>
   );
 }
 
-function AssignedJobActions({ jobId, status, clientLat, clientLng, clientAddress }: {
+function AssignedJobSection({
+  jobId,
+  status,
+  startedAt,
+  completedAt,
+  clientLat,
+  clientLng,
+  clientAddress,
+  clientName,
+  clientRating,
+  price,
+}: {
   jobId: string;
   status: Enums<"request_status">;
+  startedAt?: string | null;
+  completedAt?: string | null;
   clientLat?: number | null;
   clientLng?: number | null;
   clientAddress: string;
+  clientName?: string | null;
+  clientRating?: number | null;
+  price: number;
 }) {
   if (status === "cancelado") {
     return (
-      <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+      <div className="rounded-2xl border border-dashed border-[#E3E9F3] bg-white p-6 text-center text-sm text-[#5B6B82]">
         El cliente canceló este servicio.
-      </p>
+      </div>
     );
   }
 
   return (
-    <>
-      <ContactCard requestId={jobId} title="Contacto del cliente" />
+    <div className="flex flex-col gap-4">
+      {/* Card Cliente con Botones Llamar, WhatsApp y Waze */}
+      <ClientAddressCard
+        requestId={jobId}
+        clientName={clientName}
+        clientRating={clientRating}
+        address={clientAddress}
+        latitude={clientLat}
+        longitude={clientLng}
+      />
 
-      {/* Tracker de ubicación: visible cuando el trabajo fue aceptado o está en progreso */}
+      {/* Línea de tiempo vertical de 5 fases */}
+      <OrderTimeline
+        status={status}
+        startedAt={startedAt}
+        completedAt={completedAt}
+      />
+
+      {/* Desglose Financiero */}
+      <FinancialBreakdown price={price} />
+
+      {/* Tracker GPS en Vivo */}
       {(status === "aceptado" || status === "en_progreso") && (
         <WorkerTracker
           requestId={jobId}
@@ -170,28 +228,31 @@ function AssignedJobActions({ jobId, status, clientLat, clientLng, clientAddress
         />
       )}
 
-      {status === "aceptado" ? (
-        <ActionButton
-          size="lg"
-          className="h-11"
-          action={updateJobStatus.bind(null, jobId, "en_progreso")}
-          successMessage="Trabajo iniciado"
-          pendingLabel="Iniciando…"
-        >
-          Iniciar trabajo
-        </ActionButton>
-      ) : (
-        <ActionButton
-          size="lg"
-          className="h-11"
-          action={updateJobStatus.bind(null, jobId, "completado")}
-          confirmMessage="¿Confirmas que terminaste el trabajo?"
-          successMessage="¡Trabajo completado!"
-          pendingLabel="Guardando…"
-        >
-          Marcar como completado
-        </ActionButton>
-      )}
-    </>
+      {/* Botones de Acción de Estado (52px de alto) */}
+      <div className="mt-2">
+        {status === "aceptado" ? (
+          <ActionButton
+            size="lg"
+            className="flex h-[52px] w-full items-center justify-center rounded-xl bg-[#0866FF] text-sm font-semibold text-white shadow-xs hover:bg-[#0A4FCC]"
+            action={updateJobStatus.bind(null, jobId, "en_progreso")}
+            successMessage="Trabajo iniciado"
+            pendingLabel="Iniciando…"
+          >
+            Iniciar trabajo en sitio
+          </ActionButton>
+        ) : (
+          <ActionButton
+            size="lg"
+            className="flex h-[52px] w-full items-center justify-center rounded-xl bg-[#12805C] text-sm font-semibold text-white shadow-xs hover:brightness-95"
+            action={updateJobStatus.bind(null, jobId, "completado")}
+            confirmMessage="¿Confirmas que terminaste el trabajo?"
+            successMessage="¡Trabajo completado!"
+            pendingLabel="Guardando…"
+          >
+            Marcar como terminado
+          </ActionButton>
+        )}
+      </div>
+    </div>
   );
 }

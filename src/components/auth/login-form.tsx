@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { FieldError, FormAlert } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import type { AuthActionState } from "@/lib/auth/schemas";
 
 export function LoginForm({ next, notice }: { next?: string; notice?: string }) {
   const [state, formAction, pending] = useActionState<AuthActionState, FormData>(signIn, {});
+  const [email, setEmail] = useState(state.values?.email ?? "");
   const errors = state.fieldErrors;
   const alert = state.error ?? notice;
 
@@ -29,7 +30,8 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
           autoComplete="email"
           inputMode="email"
           required
-          defaultValue={state.values?.email}
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
           aria-invalid={Boolean(errors?.email)}
           aria-describedby="email-error"
           className="h-12"
@@ -51,6 +53,8 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
         />
         <FieldError id="password-error" messages={errors?.password} />
       </div>
+
+      <Link href="/recuperar" className="self-end text-sm font-semibold text-brand-electric">¿Olvidaste tu contraseña?</Link>
 
       <Button type="submit" size="default" className="w-full text-base font-semibold shadow-sm" disabled={pending}>
         {pending ? "Ingresando…" : "Ingresar"}

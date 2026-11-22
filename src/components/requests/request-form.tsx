@@ -33,6 +33,8 @@ export function RequestForm({
   );
   const errors = state.fieldErrors;
   const values = state.values;
+  const [address, setAddress] = useState(values?.address ?? "");
+  const [budget, setBudget] = useState(values?.budgetEstimate ?? "");
 
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | undefined>(
     values?.categoryId ? Number(values.categoryId) : defaultCategoryId,
@@ -59,7 +61,7 @@ export function RequestForm({
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">¿Qué necesitas?</legend>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-4 gap-2">
           {categories.map((category) => (
             <label key={category.id} className="cursor-pointer">
               <input
@@ -70,9 +72,9 @@ export function RequestForm({
                 onChange={() => setSelectedCategoryId(category.id)}
                 className="peer sr-only"
               />
-              <span className="flex h-full flex-col items-center gap-1.5 rounded-lg border p-3 text-center transition-colors peer-checked:border-primary peer-checked:bg-primary/5 peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50">
+              <span className="flex h-full flex-col items-center gap-1.5 min-w-0 justify-center rounded-2xl border border-brand-border bg-white px-1 py-3 text-center transition-colors peer-checked:border-primary peer-checked:bg-primary/5 peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50">
                 <CategoryIcon slug={category.slug} className="size-5" />
-                <span className="text-xs font-medium">{category.name}</span>
+                <span className="max-w-full text-[11px] font-medium [overflow-wrap:anywhere]">{category.name}</span>
               </span>
             </label>
           ))}
@@ -144,7 +146,8 @@ export function RequestForm({
           autoComplete="street-address"
           placeholder="Calle o carrera, número, barrio y referencia"
           required
-          defaultValue={values?.address}
+          value={address}
+          onChange={(event) => setAddress(event.target.value)}
           aria-invalid={Boolean(errors?.address)}
           aria-describedby="address-error"
           className="h-10"
@@ -189,7 +192,8 @@ export function RequestForm({
           min={0}
           step="1000"
           placeholder="Opcional, ej.: 80000"
-          defaultValue={values?.budgetEstimate}
+          value={budget}
+          onChange={(event) => setBudget(event.target.value)}
           aria-invalid={Boolean(errors?.budgetEstimate)}
           aria-describedby="budgetEstimate-error"
           className="h-10"

@@ -34,7 +34,7 @@ export async function StatsGrid({ profile }: { profile: Profile }) {
   ];
 
   return (
-    <dl className="grid grid-cols-2 gap-3">
+    <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {items.map(({ label, value, hint }) => (
         <div
           key={label}

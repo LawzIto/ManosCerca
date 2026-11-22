@@ -36,7 +36,7 @@ export default async function RequestDetailPage({ params }: PageProps<"/solicitu
        category:categories(slug, name),
        proposals!proposals_request_id_fkey(
          id, price, message, eta_minutes, status, created_at,
-         professional:profiles!proposals_professional_id_fkey(full_name, rating_avg, rating_count)
+         professional:profiles!proposals_professional_id_fkey(full_name, verification_status, rating_avg, rating_count)
        )`,
     )
     .eq("id", id)
@@ -117,6 +117,10 @@ export default async function RequestDetailPage({ params }: PageProps<"/solicitu
         />
       )}
 
+      {request.status === "cancelado" && <section className="rounded-2xl border border-brand-border bg-white p-5">
+        <h2 className="font-semibold">¿Aún necesitas solucionar este servicio?</h2>
+        <Link className="mt-3 inline-flex rounded-full bg-brand-electric px-5 py-3 font-semibold text-white" href={`/solicitudes/nueva?categoria=${request.category?.slug ?? ""}`}>Pedir un nuevo servicio</Link>
+      </section>}
       <section className="space-y-4">
         <div className="flex items-baseline justify-between">
           <h2 className="text-xl font-bold tracking-tight text-[#062244]">
@@ -157,10 +161,10 @@ export default async function RequestDetailPage({ params }: PageProps<"/solicitu
                             Aceptada
                           </span>
                         )}
-                        <span className="flex items-center gap-1 rounded-full bg-[#E6F4EA] px-2.5 py-0.5 text-xs font-medium text-[#0B7A4B]">
+                        {proposal.professional?.verification_status === "verified" && <span className="flex items-center gap-1 rounded-full bg-[#E6F4EA] px-2.5 py-0.5 text-xs font-medium text-[#0B7A4B]">
                           <ShieldCheck className="size-3.5" aria-hidden />
                           Verificado
-                        </span>
+                        </span>}
                       </div>
 
                       <div className="flex items-center gap-2 text-xs text-[#5B6B7F]">

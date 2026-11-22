@@ -78,3 +78,23 @@ export async function signOut() {
   await supabase.auth.signOut();
   redirect("/login");
 }
+
+export async function requestRecovery(_prev: AuthActionState, formData: FormData): Promise<AuthActionState> {
+  const email = z.email().safeParse(formData.get("email"));
+  if (!email.success) return { error: "Ingresa un correo válido." };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email.data, {
+    redirectTo: `${await siteOrigin()}/auth/confirm?next=/restablecer`,
+  });
+  if (error) return { error: authErrorMessage(error) };
+  return { success: "Si el correo está registrado, recibirás un enlace para restablecer tu contraseña." };
+}
+
+export async function changePassword(_prev: AuthActionState, formData: FormData): Promise<AuthActionState> {
+  const password = signUpSchema.shape.password.safeParse(formData.get("password"));
+  if (!password.success) return { error: "Usa una contraseña de entre 8 y 72 caracteres." };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password: password.data });
+  if (error) return { error: authErrorMessage(error) };
+  redirect(HOME_PATH);
+}

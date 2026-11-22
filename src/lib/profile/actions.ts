@@ -94,7 +94,7 @@ export async function updateMyCategories(
     return { error: "No pudimos guardar tus especialidades. Intenta de nuevo." };
   }
 
-  revalidatePath("/perfil");
+  revalidatePath("/perfil", "layout");
   revalidatePath("/trabajos");
   return { success: "Especialidades actualizadas" };
 }
@@ -120,7 +120,7 @@ export async function updateWorkArea(
     return { error: "No pudimos guardar tu zona de trabajo. Intenta de nuevo." };
   }
 
-  revalidatePath("/perfil");
+  revalidatePath("/perfil", "layout");
   revalidatePath("/trabajos", "layout");
   return { success: "Zona de trabajo actualizada" };
 }

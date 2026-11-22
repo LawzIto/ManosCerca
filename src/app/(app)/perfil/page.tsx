@@ -1,11 +1,11 @@
-import { ShieldCheck } from "lucide-react";
+import { ChevronRight, MapPin, ShieldCheck, Wrench } from "lucide-react";
 import type { Metadata } from "next";
 
-import { CategoriesForm } from "@/components/profile/categories-form";
+import Link from "next/link";
 import { ProfileForm } from "@/components/profile/profile-form";
 import { StatsGrid } from "@/components/profile/stats-grid";
 import { UserAvatar } from "@/components/profile/user-avatar";
-import { WorkAreaForm } from "@/components/profile/work-area-form";
+
 import { PushToggle } from "@/components/push/push-toggle";
 import { RatingSummary, Stars } from "@/components/reviews/stars";
 import { Badge } from "@/components/ui/badge";
@@ -54,7 +54,7 @@ export default async function ProfilePage() {
   const workArea = workAreaResult?.data;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 pb-20 md:pb-6">
       <header className="flex items-center gap-4 rounded-3xl border border-[#EAF2FF] bg-white p-6 shadow-[0_4px_20px_rgba(6,34,68,0.05)]">
         <UserAvatar
           name={profile.full_name}
@@ -68,10 +68,10 @@ export default async function ProfilePage() {
           </h1>
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <Badge variant="secondary">{ROLE_LABELS[profile.role]}</Badge>
-            <Badge variant="verified">
+            {profile.verification_status === "verified" && <Badge variant="verified">
               <ShieldCheck className="size-3.5" aria-hidden />
               Identidad verificada
-            </Badge>
+            </Badge>}
             <RatingSummary avg={profile.rating_avg} count={profile.rating_count} />
           </div>
         </div>
@@ -95,40 +95,44 @@ export default async function ProfilePage() {
         />
       </section>
 
-      {categoriesResult && mineResult && (
-        <section className="space-y-4 rounded-3xl border border-[#EAF2FF] bg-white p-6 shadow-[0_4px_20px_rgba(6,34,68,0.05)]">
-          <div>
-            <h2 className="text-lg font-bold text-[#062244]">Especialidades</h2>
-            <p className="text-xs text-[#5B6B7F]">
-              Verás primero las solicitudes de estas categorías en tu zona.
-            </p>
-          </div>
-          <CategoriesForm
-            categories={categoriesResult.data}
-            selectedIds={mineResult.data.map((row) => row.category_id)}
-          />
-        </section>
-      )}
-
       {isProfessional && (
-        <section id="zona" className="scroll-mt-4 space-y-4 rounded-3xl border border-[#EAF2FF] bg-white p-6 shadow-[0_4px_20px_rgba(6,34,68,0.05)]">
-          <div>
-            <h2 className="text-lg font-bold text-[#062244]">Zona de trabajo</h2>
-            <p className="text-xs text-[#5B6B7F]">
-              Te mostraremos las solicitudes dentro de este radio de distancia.
-            </p>
-          </div>
-          <WorkAreaForm
-            defaults={
-              workArea
-                ? {
-                    latitude: workArea.latitude,
-                    longitude: workArea.longitude,
-                    radiusKm: workArea.radius_km,
-                  }
-                : null
-            }
-          />
+        <section className="grid gap-3 sm:grid-cols-2">
+          <Link
+            href="/perfil/especialidades"
+            className="flex items-center justify-between rounded-2xl border border-[#E3E9F3] bg-white p-5 shadow-xs transition-all hover:border-[#0866FF]/40 hover:shadow-sm active:scale-[0.99]"
+          >
+            <div className="flex items-center gap-3.5">
+              <span className="flex size-11 items-center justify-center rounded-xl bg-[#EEF3FC] text-[#0866FF]">
+                <Wrench className="size-5" />
+              </span>
+              <div className="flex flex-col">
+                <h2 className="text-sm font-bold text-[#0B1F3A]">Especialidades</h2>
+                <p className="text-xs text-[#5B6B82]">
+                  {mineResult?.data?.length ?? 0} oficios seleccionados
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="size-5 text-[#5B6B82]" />
+          </Link>
+
+          <Link
+            id="zona"
+            href="/perfil/zona"
+            className="flex items-center justify-between rounded-2xl border border-[#E3E9F3] bg-white p-5 shadow-xs transition-all hover:border-[#0866FF]/40 hover:shadow-sm active:scale-[0.99]"
+          >
+            <div className="flex items-center gap-3.5">
+              <span className="flex size-11 items-center justify-center rounded-xl bg-[#E3F6EE] text-[#12805C]">
+                <MapPin className="size-5" />
+              </span>
+              <div className="flex flex-col">
+                <h2 className="text-sm font-bold text-[#0B1F3A]">Zona de Cobertura</h2>
+                <p className="text-xs text-[#5B6B82]">
+                  {workArea ? `${workArea.radius_km} km a la redonda` : "Sin configurar"}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="size-5 text-[#5B6B82]" />
+          </Link>
         </section>
       )}
 

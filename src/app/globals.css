@@ -11,21 +11,22 @@
   --font-heading: var(--font-poppins), "Calibri", "Arial", sans-serif;
   --font-mono: var(--font-geist-mono);
 
-  /* Paleta Oficial ManosCerca v1.0 */
-  --color-brand-navy: #062244;
-  --color-brand-electric: #0165F0;
+  /* Paleta Oficial ManosCerca v1.0 & Figcraft Tokens */
+  --color-brand-navy: #0B1F3A;
+  --color-brand-electric: #0866FF;
   --color-brand-light: #5AA2FF;
-  --color-brand-ice: #EAF2FF;
-  --color-brand-smoke: #F3F6FA;
-  --color-brand-slate: #5B6B7F;
+  --color-brand-ice: #EEF3FC;
+  --color-brand-smoke: #F4F7FC;
+  --color-brand-slate: #5B6B82;
+  --color-brand-border: #E3E9F3;
   --color-brand-white: #FFFFFF;
 
-  --color-brand-green: #0B7A4B;
-  --color-brand-green-light: #E6F4EA;
-  --color-brand-amber: #F5A623;
-  --color-brand-amber-light: #FEF6E6;
-  --color-brand-red: #D93A3F;
-  --color-brand-red-light: #FCE8E8;
+  --color-brand-green: #12805C;
+  --color-brand-green-light: #E3F6EE;
+  --color-brand-amber: #9A4B00;
+  --color-brand-amber-light: #FFF7E6;
+  --color-brand-red: #D92D3A;
+  --color-brand-red-light: #FDECEE;
 
   --shadow-brand: 0 8px 24px rgba(6, 34, 68, 0.06);
   --shadow-brand-sm: 0 4px 20px rgba(6, 34, 68, 0.05);
@@ -70,53 +71,53 @@
 }
 
 :root {
-  /* Fondo general: Gris Humo (#F3F6FA) para contrastar con tarjetas blancas */
-  --background: #F3F6FA;
-  /* Textos principales y ancla: Azul Marino (#062244) */
-  --foreground: #062244;
+  /* Fondo general: Gris Humo (#F4F7FC) para contrastar con tarjetas blancas */
+  --background: #F4F7FC;
+  /* Textos principales y ancla: Azul Marino (#0B1F3A) */
+  --foreground: #0B1F3A;
 
   /* Tarjetas y superficies: Blanco Puro (#FFFFFF) */
   --card: #FFFFFF;
-  --card-foreground: #062244;
+  --card-foreground: #0B1F3A;
   --popover: #FFFFFF;
-  --popover-foreground: #062244;
+  --popover-foreground: #0B1F3A;
 
-  /* Acción Principal (CTA): Azul Eléctrico (#0165F0) */
-  --primary: #0165F0;
+  /* Acción Principal (CTA): Azul Eléctrico (#0866FF) */
+  --primary: #0866FF;
   --primary-foreground: #FFFFFF;
 
-  /* Superficies secundarias de apoyo: Azul Hielo (#EAF2FF) */
-  --secondary: #EAF2FF;
-  --secondary-foreground: #062244;
+  /* Superficies secundarias de apoyo: Azul Hielo (#EEF3FC) */
+  --secondary: #EEF3FC;
+  --secondary-foreground: #0B1F3A;
 
-  /* Elementos tenues: Azul Hielo y Gris Pizarra (#5B6B7F) */
-  --muted: #EAF2FF;
-  --muted-foreground: #5B6B7F;
+  /* Elementos tenues: Azul Hielo y Gris Pizarra (#5B6B82) */
+  --muted: #EEF3FC;
+  --muted-foreground: #5B6B82;
 
-  --accent: #EAF2FF;
-  --accent-foreground: #0165F0;
+  --accent: #EEF3FC;
+  --accent-foreground: #0866FF;
 
-  /* Rojo Alerta: #D93A3F */
-  --destructive: #D93A3F;
+  /* Rojo Alerta: #D92D3A */
+  --destructive: #D92D3A;
   --destructive-foreground: #FFFFFF;
 
   /* Bordes suaves de tarjetas y contenedores */
-  --border: #EAF2FF;
+  --border: #E3E9F3;
   /* Borde de inputs en reposo (#D0D9E8) */
   --input: #D0D9E8;
-  --ring: #0165F0;
+  --ring: #0866FF;
 
-  /* Radios oficiales: 24px (1.5rem) para cards y contenedores */
-  --radius: 1.5rem;
+  /* Radios oficiales: 16px (1rem) para cards y contenedores */
+  --radius: 1rem;
 
   --sidebar: #FFFFFF;
-  --sidebar-foreground: #062244;
-  --sidebar-primary: #0165F0;
+  --sidebar-foreground: #0B1F3A;
+  --sidebar-primary: #0866FF;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #EAF2FF;
-  --sidebar-accent-foreground: #0165F0;
-  --sidebar-border: #EAF2FF;
-  --sidebar-ring: #0165F0;
+  --sidebar-accent: #EEF3FC;
+  --sidebar-accent-foreground: #0866FF;
+  --sidebar-border: #E3E9F3;
+  --sidebar-ring: #0866FF;
 }
 
 .dark {

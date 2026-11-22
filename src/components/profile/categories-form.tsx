@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { Check } from "lucide-react";
+import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { CategoryIcon } from "@/components/category-icon";
 import { FormAlert } from "@/components/form-message";
-import { Button } from "@/components/ui/button";
 import { updateMyCategories } from "@/lib/profile/actions";
 import type { ProfileFormState } from "@/lib/profile/schemas";
 import type { Tables } from "@/types/database";
@@ -14,7 +14,7 @@ type Category = Pick<Tables<"categories">, "id" | "slug" | "name">;
 
 export function CategoriesForm({
   categories,
-  selectedIds,
+  selectedIds: initialSelectedIds,
 }: {
   categories: Category[];
   selectedIds: number[];
@@ -24,38 +24,83 @@ export function CategoriesForm({
     {},
   );
 
+  const [selected, setSelected] = useState<number[]>(initialSelectedIds);
+
   useEffect(() => {
     if (state.success) toast.success(state.success);
   }, [state]);
 
+  const toggleCategory = (id: number) => {
+    setSelected((prev) =>
+      prev.includes(id) ? prev.filter((catId) => catId !== id) : [...prev, id],
+    );
+  };
+
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form action={formAction} className="flex flex-col gap-5">
       {state.error && <FormAlert variant="error">{state.error}</FormAlert>}
 
-      <fieldset className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <fieldset className="grid grid-cols-2 gap-3">
         <legend className="sr-only">Especialidades</legend>
-        {categories.map((category) => (
-          <label key={category.id} className="cursor-pointer">
-            <input
-              type="checkbox"
-              name="categoryIds"
-              value={category.id}
-              defaultChecked={selectedIds.includes(category.id)}
-              className="peer sr-only"
-            />
-            <span className="flex h-full flex-col items-center gap-2 rounded-2xl border border-[#EAF2FF] bg-[#F3F6FA] p-3.5 text-center transition-all peer-checked:border-[#0165F0] peer-checked:bg-[#EAF2FF] peer-checked:shadow-xs peer-focus-visible:ring-2 peer-focus-visible:ring-[#0165F0]/30">
-              <span className="flex size-9 items-center justify-center rounded-xl bg-white text-[#062244] shadow-2xs">
-                <CategoryIcon slug={category.slug} className="size-5" />
-              </span>
-              <span className="text-xs font-semibold text-[#062244]">{category.name}</span>
-            </span>
-          </label>
-        ))}
+        {categories.map((category) => {
+          const isChecked = selected.includes(category.id);
+
+          return (
+            <label
+              key={category.id}
+              onClick={() => toggleCategory(category.id)}
+              className="cursor-pointer select-none"
+            >
+              <input
+                type="checkbox"
+                name="categoryIds"
+                value={category.id}
+                checked={isChecked}
+                onChange={() => {}}
+                className="sr-only"
+              />
+              <div
+                className={`flex h-[76px] items-center gap-3 rounded-2xl border p-3.5 transition-all active:scale-[0.98] ${
+                  isChecked
+                    ? "border-2 border-[#0866FF] bg-[#EEF3FC] shadow-xs"
+                    : "border-[#E3E9F3] bg-white hover:border-[#0866FF]/30"
+                }`}
+              >
+                <span
+                  className={`flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                    isChecked ? "bg-white text-[#0866FF] shadow-2xs" : "bg-[#F4F7FC] text-[#5B6B82]"
+                  }`}
+                >
+                  <CategoryIcon slug={category.slug} className="size-5" />
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-xs font-bold text-[#0B1F3A]">
+                    {category.name}
+                  </span>
+                  <span
+                    className={`text-[10px] font-semibold ${
+                      isChecked ? "text-[#12805C]" : "text-[#5B6B82]"
+                    }`}
+                  >
+                    {isChecked ? "Activa" : "Inactiva"}
+                  </span>
+                </div>
+              </div>
+            </label>
+          );
+        })}
       </fieldset>
 
-      <Button type="submit" variant="default" size="default" className="w-full font-semibold shadow-sm" disabled={pending}>
-        {pending ? "Guardando…" : "Guardar especialidades"}
-      </Button>
+      <button
+        type="submit"
+        disabled={pending}
+        className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#0866FF] px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#0A4FCC] active:scale-[0.99] disabled:opacity-60"
+      >
+        <Check className="size-4 stroke-[2.5]" />
+        {pending
+          ? "Guardando…"
+          : `Guardar especialidades (${selected.length} activas)`}
+      </button>
     </form>
   );
 }

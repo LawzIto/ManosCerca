@@ -5,7 +5,7 @@ import { HOME_PATH } from "@/lib/auth/redirect";
 import type { Database } from "@/types/database";
 
 /** Rutas accesibles sin sesión. */
-const PUBLIC_PATHS = ["/", "/login", "/registro", "/auth"];
+const PUBLIC_PATHS = ["/", "/login", "/registro", "/auth", "/recuperar", "/sin-conexion.html"];
 
 /** Rutas que no tienen sentido con sesión iniciada: se redirige a HOME_PATH. */
 const GUEST_ONLY_PATHS = ["/", "/login", "/registro"];

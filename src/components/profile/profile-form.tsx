@@ -46,6 +46,8 @@ export function ProfileForm({ defaults, showBio }: { defaults: Defaults; showBio
   const [state, formAction, pending] = useActionState<ProfileFormState, FormData>(updateProfile, {});
   const errors = state.fieldErrors;
   const values = state.values;
+  const [name, setName] = useState(values?.fullName ?? defaults.fullName);
+  const [phone, setPhone] = useState(values?.phone ?? defaults.phone);
 
   const fileInput = useRef<HTMLInputElement>(null);
   // La vista previa pertenece al envío en curso: tras enviar, React limpia el input de archivo.
@@ -86,7 +88,6 @@ export function ProfileForm({ defaults, showBio }: { defaults: Defaults; showBio
     }
   }
 
-  const name = values?.fullName ?? defaults.fullName;
 
   return (
     <form action={formAction} className="flex flex-col gap-5" noValidate>
@@ -136,7 +137,8 @@ export function ProfileForm({ defaults, showBio }: { defaults: Defaults; showBio
           name="fullName"
           autoComplete="name"
           required
-          defaultValue={name}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
           aria-invalid={Boolean(errors?.fullName)}
           aria-describedby="fullName-error"
           className="h-12"
@@ -153,7 +155,8 @@ export function ProfileForm({ defaults, showBio }: { defaults: Defaults; showBio
           inputMode="tel"
           autoComplete="tel"
           required
-          defaultValue={values?.phone ?? defaults.phone}
+          value={phone}
+          onChange={(event) => setPhone(event.target.value)}
           aria-invalid={Boolean(errors?.phone)}
           aria-describedby="phone-error"
           className="h-12"

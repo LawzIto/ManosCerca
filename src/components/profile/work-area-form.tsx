@@ -1,11 +1,10 @@
 "use client";
 
-import { LoaderCircle, LocateFixed, MapPinCheck } from "lucide-react";
+import { Check, LoaderCircle, LocateFixed, MapPinCheck } from "lucide-react";
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { FieldError, FormAlert } from "@/components/form-message";
-import { Button } from "@/components/ui/button";
 import { type Coordinates, useGeolocation } from "@/hooks/use-geolocation";
 import { updateWorkArea } from "@/lib/profile/actions";
 import { type ProfileFormState, WORK_RADIUS_OPTIONS } from "@/lib/profile/schemas";
@@ -20,8 +19,9 @@ export function WorkAreaForm({
     {},
   );
   const [coords, setCoords] = useState<Coordinates | null>(defaults);
+  const [selectedRadius, setSelectedRadius] = useState<number>(defaults?.radiusKm ?? 10);
   const { locate, locating, error: geoError } = useGeolocation(setCoords);
-  // Tras guardar, revalidatePath trae los nuevos `defaults` y deja de haber cambios.
+
   const located =
     coords != null &&
     (coords.latitude !== defaults?.latitude || coords.longitude !== defaults?.longitude);
@@ -30,71 +30,89 @@ export function WorkAreaForm({
     if (state.success) toast.success(state.success);
   }, [state]);
 
-  const radius = defaults?.radiusKm ?? 10;
   const locationError = state.fieldErrors?.latitude ?? state.fieldErrors?.longitude;
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form action={formAction} className="flex flex-col gap-5">
       {state.error && <FormAlert variant="error">{state.error}</FormAlert>}
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2.5">
         {coords && (
           <>
             <input type="hidden" name="latitude" value={coords.latitude} />
             <input type="hidden" name="longitude" value={coords.longitude} />
           </>
         )}
-        <Button
+
+        <button
           type="button"
-          variant="outline"
-          size="default"
           onClick={locate}
           disabled={locating}
-          className="self-start font-semibold border-2 border-[#062244] text-[#062244]"
+          className="flex h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-[#0866FF] bg-white px-4 text-xs font-semibold text-[#0866FF] transition-colors hover:bg-[#EEF3FC] active:scale-[0.99] disabled:opacity-60"
         >
           {locating ? (
-            <LoaderCircle className="animate-spin" aria-hidden />
+            <LoaderCircle className="size-4 animate-spin" />
           ) : coords ? (
-            <MapPinCheck className="size-4 text-[#0B7A4B]" aria-hidden />
+            <MapPinCheck className="size-4 text-[#12805C]" />
           ) : (
-            <LocateFixed className="size-4 text-[#0165F0]" aria-hidden />
+            <LocateFixed className="size-4 text-[#0866FF]" />
           )}
-          {coords ? "Actualizar a mi ubicación actual" : "Usar mi ubicación actual"}
-        </Button>
-        <p className="text-xs text-[#5B6B7F]">
+          {coords ? "Actualizar a mi posición GPS actual" : "Obtener mi posición GPS actual"}
+        </button>
+
+        <p className="text-center text-xs text-[#5B6B82]">
           {geoError ??
             (located
-              ? "Ubicación lista. Guarda para aplicarla."
+              ? "Ubicación detectada. Guarda para aplicarla al radar."
               : coords
-                ? "Tu zona está guardada. Solo tú la ves."
-                : "Usa el lugar desde donde sueles salir a trabajar. Solo tú la ves.")}
+                ? "Punto central activo guardado. Tu ubicación exacta es privada."
+                : "Usa el lugar desde donde sueles salir a trabajar.")}
         </p>
         <FieldError id="location-error" messages={locationError} />
       </div>
 
+      {/* Selector de Radio en km */}
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-semibold text-[#062244]">Distancia máxima</legend>
+        <legend className="text-xs font-bold uppercase tracking-wider text-[#0B1F3A]">
+          Radio de Cobertura
+        </legend>
         <div className="flex flex-wrap gap-2">
-          {WORK_RADIUS_OPTIONS.map((km) => (
-            <label key={km} className="cursor-pointer">
-              <input
-                type="radio"
-                name="radiusKm"
-                value={km}
-                defaultChecked={radius === km}
-                className="peer sr-only"
-              />
-              <span className="flex rounded-full border border-[#D0D9E8] bg-white px-4 py-1.5 text-sm font-medium text-[#062244] transition-all peer-checked:border-[#0165F0] peer-checked:bg-[#0165F0] peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-[#0165F0]/30 shadow-2xs">
-                {km} km
-              </span>
-            </label>
-          ))}
+          {WORK_RADIUS_OPTIONS.map((km) => {
+            const isChecked = selectedRadius === km;
+
+            return (
+              <label key={km} className="cursor-pointer select-none">
+                <input
+                  type="radio"
+                  name="radiusKm"
+                  value={km}
+                  checked={isChecked}
+                  onChange={() => setSelectedRadius(km)}
+                  className="sr-only"
+                />
+                <span
+                  className={`inline-flex h-10 items-center justify-center rounded-full border px-4 text-xs font-semibold transition-all active:scale-95 ${
+                    isChecked
+                      ? "border-[#0866FF] bg-[#0866FF] text-white shadow-xs"
+                      : "border-[#E3E9F3] bg-white text-[#5B6B82] hover:border-[#0866FF]/30 hover:text-[#0B1F3A]"
+                  }`}
+                >
+                  {km} km
+                </span>
+              </label>
+            );
+          })}
         </div>
       </fieldset>
 
-      <Button type="submit" variant="default" size="default" className="w-full font-semibold shadow-sm" disabled={pending || !coords}>
-        {pending ? "Guardando…" : "Guardar zona de trabajo"}
-      </Button>
+      <button
+        type="submit"
+        disabled={pending || !coords}
+        className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#0866FF] px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#0A4FCC] active:scale-[0.99] disabled:opacity-60"
+      >
+        <Check className="size-4 stroke-[2.5]" />
+        {pending ? "Guardando…" : `Guardar zona (${selectedRadius} km)`}
+      </button>
     </form>
   );
 }

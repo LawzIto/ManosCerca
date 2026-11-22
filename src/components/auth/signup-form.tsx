@@ -2,7 +2,7 @@
 
 import { HardHat, House } from "lucide-react";
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { FieldError, FormAlert } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,12 @@ export function SignUpForm({ defaultRole }: { defaultRole?: "client" | "professi
   const [state, formAction, pending] = useActionState<AuthActionState, FormData>(signUp, {});
   const errors = state.fieldErrors;
   const values = state.values;
+
+  const [fields, setFields] = useState({
+    fullName: values?.fullName ?? "",
+    phone: values?.phone ?? "",
+    email: values?.email ?? "",
+  });
 
   if (state.success) {
     return <FormAlert variant="success">{state.success}</FormAlert>;
@@ -70,7 +76,8 @@ export function SignUpForm({ defaultRole }: { defaultRole?: "client" | "professi
             autoComplete={field.autoComplete}
             inputMode={"inputMode" in field ? field.inputMode : undefined}
             required
-            defaultValue={values?.[field.name]}
+            value={fields[field.name]}
+            onChange={({ target }) => setFields(current => ({ ...current, [field.name]: target.value }))}
             aria-invalid={Boolean(errors?.[field.name])}
             aria-describedby={`${field.name}-error`}
             className="h-12"

@@ -12,6 +12,7 @@ interface TrackingData {
 }
 
 interface Props {
+  initiallyOpen?: boolean;
   requestId: string;
   workerName: string;
   /** Dirección del servicio (para mostrar en el mapa). */
@@ -33,9 +34,10 @@ export function ClientTrackingMap({
   clientLat,
   clientLng,
   initialTracking,
+  initiallyOpen = false,
 }: Props) {
   const [tracking, setTracking] = useState<TrackingData | null>(initialTracking ?? null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const supabase = createClient();
 
   // Suscripción Realtime a cambios en tracking_locations
@@ -168,4 +170,3 @@ export function ClientTrackingMap({
     </div>
   );
 }
-
