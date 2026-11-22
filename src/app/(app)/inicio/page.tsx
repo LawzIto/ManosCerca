@@ -47,9 +47,9 @@ export default async function HomePage() {
     .eq("request_id", job.id).maybeSingle() : null;
 
   return (
-    <div className="grid items-start gap-5 text-[#062244] lg:grid-cols-[minmax(0,680fr)_minmax(0,540fr)] lg:gap-12">
+    <div className="grid w-full min-w-0 max-w-full grid-cols-1 items-start gap-5 text-[#062244] lg:grid-cols-[minmax(0,680fr)_minmax(0,540fr)] lg:gap-12">
       <RealtimeRefresh channel={`inicio-${profile.id}`} subscriptions={[{ table: "service_requests", filter: `client_id=eq.${profile.id}` }]} />
-      <div className="grid min-w-0 gap-5 lg:gap-6">
+      <div className="grid min-w-0 grid-cols-1 gap-5 lg:gap-6">
         <header className="flex min-h-[60px] items-start justify-between gap-2">
           <div className="min-w-0"><h1 className="break-words text-2xl font-bold lg:text-[28px]">{greeting}</h1>
             <p className="mt-1 text-sm text-brand-slate lg:text-[15px]">¿Qué servicio necesitas resolver hoy?</p></div>
@@ -74,7 +74,7 @@ export default async function HomePage() {
           <LockKeyhole className="size-4 shrink-0" />Tu número queda oculto hasta que aceptes una cotización.
         </div>
       </div>
-      <div className="grid min-w-0 gap-5">
+      <div className="grid min-w-0 grid-cols-1 gap-5">
         {job && <section className="hidden space-y-3 lg:block">
           <h2 className="text-xs font-semibold tracking-wide text-brand-slate uppercase">Solicitud activa en curso</h2>
           <div className="grid gap-4 rounded-3xl border border-brand-border bg-white p-5">
@@ -88,7 +88,7 @@ export default async function HomePage() {
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2"><h2 className="font-bold">Tus solicitudes</h2>
             <Link href="/solicitudes" className="inline-flex items-center text-[13px] font-semibold text-brand-electric">Ver todas<ChevronRight size={16} /></Link></div>
-          {requests.data.length ? <ul className="grid gap-3">{requests.data.map(request => <li key={request.id}><RequestCard request={request} /></li>)}</ul>
+          {requests.data.length ? <ul className="grid grid-cols-1 gap-3">{requests.data.map(request => <li key={request.id}><RequestCard request={request} /></li>)}</ul>
             : <p className="rounded-2xl border border-brand-border bg-white p-5 text-sm text-brand-slate">Aún no has pedido ningún servicio.</p>}
         </section>
       </div>
