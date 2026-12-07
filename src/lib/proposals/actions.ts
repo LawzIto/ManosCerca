@@ -44,6 +44,7 @@ export async function submitProposal(
         .from("proposals")
         .update({ ...fields, status: "pendiente" })
         .eq("id", existing.id)
+        .eq("professional_id", profile.id)
     : await supabase
         .from("proposals")
         .insert({ ...fields, request_id: requestId, professional_id: profile.id });

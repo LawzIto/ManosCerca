@@ -17,6 +17,10 @@ export const createRequestSchema = z.object({
     .min(10, "Cuéntanos un poco más (mínimo 10 caracteres)")
     .max(2000, "Máximo 2000 caracteres"),
   address: z.string().trim().min(5, "Ingresa la dirección del servicio").max(200),
+  zone: z.preprocess(
+    (value) => (value === "" || value == null ? undefined : value),
+    z.string().trim().max(100, "Máximo 100 caracteres").optional(),
+  ),
   budgetEstimate: optionalNumber(
     z.coerce.number("Ingresa un monto válido").min(0, "El monto no puede ser negativo").max(99_999_999),
   ),

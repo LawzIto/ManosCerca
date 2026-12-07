@@ -9,7 +9,7 @@ import { createRequestSchema, type RequestFormState } from "@/lib/requests/schem
 import { isValidUuid, sanitizeRequestImageUrls } from "@/lib/security/validators";
 import { createClient } from "@/lib/supabase/server";
 
-const FORM_KEYS = ["categoryId", "title", "description", "address", "budgetEstimate"];
+const FORM_KEYS = ["categoryId", "title", "description", "address", "zone", "budgetEstimate"];
 
 export async function createServiceRequest(
   _prev: RequestFormState,
@@ -22,36 +22,33 @@ export async function createServiceRequest(
   }
 
   const profile = await requireRole("client");
-  const { categoryId, title, description, address, budgetEstimate, latitude, longitude } =
+  const { categoryId, title, description, address, zone, budgetEstimate, latitude, longitude } =
     parsed.data;
 
-  // Las imágenes ya fueron subidas al storage desde el cliente; sanitizamos y guardamos las URLs.
-  const imageUrls = sanitizeRequestImageUrls(formData.getAll("imageUrl"));
+  // Las imágenes ya fueron subidas al storage desde el cliente; sanitizamos y guardamos las rutas.
+  const imageUrls = sanitizeRequestImageUrls(formData.getAll("imageUrl"), profile.id);
 
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("service_requests")
-    .insert({
-      client_id: profile.id,
-      category_id: categoryId,
-      title,
-      description,
-      address,
-      budget_estimate: budgetEstimate ?? null,
-      latitude: latitude ?? null,
-      longitude: longitude ?? null,
-      image_urls: imageUrls,
-    })
-    .select("id")
-    .single();
+  const { data: requestId, error } = await supabase.rpc("create_service_request", {
+    p_category_id: categoryId,
+    p_title: title,
+    p_description: description,
+    p_address: address,
+    p_zone: zone ?? undefined,
+    p_latitude: latitude ?? undefined,
+    p_longitude: longitude ?? undefined,
+    p_budget_estimate: budgetEstimate ?? undefined,
+    p_image_urls: imageUrls,
+  });
 
-  if (error) {
+  if (error || !requestId) {
     console.error("createServiceRequest", error);
     return { error: "No pudimos publicar tu solicitud. Intenta de nuevo.", values };
   }
 
   revalidatePath("/solicitudes");
-  redirect(`/solicitudes/${data.id}`);
+  revalidatePath("/inicio");
+  redirect(`/solicitudes/${requestId}`);
 }
 
 export async function cancelServiceRequest(requestId: string): Promise<{ error?: string }> {

@@ -30,9 +30,12 @@ export async function submitReview(
     .eq("id", requestId)
     .maybeSingle();
 
+  const isParticipant =
+    request != null &&
+    (request.client_id === profile.id || request.professional_id === profile.id);
   const revieweeId =
     request?.client_id === profile.id ? request.professional_id : request?.client_id;
-  if (!request || request.status !== "completado" || !revieweeId) {
+  if (!isParticipant || request.status !== "completado" || !revieweeId) {
     return { error: "Solo puedes calificar servicios completados en los que participaste.", values };
   }
 

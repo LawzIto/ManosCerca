@@ -39,31 +39,68 @@ function safeEqual(a: string, b: string) {
   return diff === 0;
 }
 
+const ALLOWED_PUSH_HOST =
+  /^(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)$/i;
+
+function isAllowedPushEndpoint(endpoint: string): boolean {
+  try {
+    const url = new URL(endpoint);
+    return url.protocol === "https:" && ALLOWED_PUSH_HOST.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function safeInternalLink(link: string | null | undefined): string {
+  if (
+    typeof link === "string" &&
+    link.startsWith("/") &&
+    !link.startsWith("//") &&
+    !/[\r\n\t\\]/.test(link)
+  ) {
+    return link;
+  }
+  return "/notificaciones";
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405 });
   if (!safeEqual(req.headers.get("x-webhook-secret") ?? "", WEBHOOK_SECRET)) {
     return new Response("Unauthorized", { status: 401 });
   }
 
-  const notification = (await req.json()) as Payload;
+  let notification: Payload;
+  try {
+    notification = (await req.json()) as Payload;
+  } catch {
+    return Response.json({ error: "Bad Request" }, { status: 400 });
+  }
+  if (!notification?.user_id || !notification?.title) {
+    return Response.json({ error: "Bad Request" }, { status: 400 });
+  }
+
   const { data: subscriptions, error } = await supabase
     .from("push_subscriptions")
     .select("id, endpoint, p256dh, auth")
     .eq("user_id", notification.user_id);
   if (error) {
     console.error("send-push: select", error);
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: "Internal server error" }, { status: 500 });
   }
+
+  const validSubscriptions = (subscriptions ?? []).filter((sub) =>
+    isAllowedPushEndpoint(sub.endpoint),
+  );
 
   const payload = JSON.stringify({
     title: notification.title,
     body: notification.body,
-    link: notification.link,
+    link: safeInternalLink(notification.link),
     tag: notification.notification_id,
   });
 
   const results = await Promise.allSettled(
-    subscriptions.map((subscription) =>
+    validSubscriptions.map((subscription) =>
       webpush.sendNotification(
         { endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } },
         payload,
@@ -78,7 +115,7 @@ Deno.serve(async (req) => {
   results.forEach((result, i) => {
     if (result.status === "fulfilled") return;
     const statusCode = (result.reason as { statusCode?: number })?.statusCode;
-    if (statusCode === 404 || statusCode === 410) expired.push(subscriptions[i].id);
+    if (statusCode === 404 || statusCode === 410) expired.push(validSubscriptions[i].id);
     else {
       failed++;
       console.error("send-push: envío", statusCode, result.reason);

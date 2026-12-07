@@ -43,4 +43,5 @@ next-env.d.ts
 
 # Protección explícita de secretos en Edge Functions
 supabase/functions/.env
+handoff_report.md
 

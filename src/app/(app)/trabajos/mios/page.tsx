@@ -17,7 +17,8 @@ export default async function MyJobsPage() {
     supabase
       .from("service_requests")
       .select(
-        `id, title, address, budget_estimate, status, created_at, started_at,
+        `id, title, zone, budget_estimate, status, created_at, started_at,
+         location:request_locations(address),
          category:categories(slug, name),
          client:profiles!service_requests_client_id_fkey(full_name),
          accepted_proposal:proposals!service_requests_accepted_proposal_fk(price)`,
@@ -29,7 +30,7 @@ export default async function MyJobsPage() {
       .from("proposals")
       .select(
         `id, price, created_at,
-         request:service_requests!proposals_request_id_fkey(id, title, address, category:categories(slug, name))`,
+         request:service_requests!proposals_request_id_fkey(id, title, zone, category:categories(slug, name))`,
       )
       .eq("professional_id", profile.id)
       .eq("status", "pendiente")
@@ -100,7 +101,7 @@ export default async function MyJobsPage() {
                     <h3 className="text-base font-semibold text-[#0B1F3A]">{job.title}</h3>
                     <p className="flex items-center gap-1 truncate text-xs text-[#5B6B82]">
                       <MapPin className="size-3.5 shrink-0 text-[#0866FF]" />
-                      <span>{job.address}</span>
+                      <span>{job.location?.address ?? job.zone ?? "Ver dirección en la orden"}</span>
                       {job.client?.full_name && (
                         <span>· Cliente: {job.client.full_name}</span>
                       )}
@@ -160,7 +161,7 @@ export default async function MyJobsPage() {
 
                   <p className="flex items-center gap-1 truncate text-[11px] text-[#5B6B82]">
                     <MapPin className="size-3 text-[#0866FF]" />
-                    <span>{proposal.request!.address}</span>
+                    <span>{proposal.request!.zone ?? "Ubicación aproximada"}</span>
                     <span>· Enviada {formatRelativeTime(proposal.created_at)}</span>
                   </p>
 
@@ -210,7 +211,9 @@ export default async function MyJobsPage() {
                       <span className="truncate text-xs font-semibold text-[#0B1F3A]">
                         {job.title}
                       </span>
-                      <span className="truncate text-[11px] text-[#5B6B82]">{job.address}</span>
+                      <span className="truncate text-[11px] text-[#5B6B82]">
+                        {job.zone ?? "Servicio completado"}
+                      </span>
                     </div>
                     {price != null && (
                       <span className="shrink-0 text-xs font-bold text-[#12805C]">

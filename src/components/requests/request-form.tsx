@@ -34,6 +34,7 @@ export function RequestForm({
   const errors = state.fieldErrors;
   const values = state.values;
   const [address, setAddress] = useState(values?.address ?? "");
+  const [zone, setZone] = useState(values?.zone ?? "");
   const [budget, setBudget] = useState(values?.budgetEstimate ?? "");
 
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | undefined>(
@@ -140,12 +141,34 @@ export function RequestForm({
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="address">Dirección</Label>
+        <Label htmlFor="zone">
+          Barrio o sector{" "}
+          <span className="font-normal text-muted-foreground">(opcional)</span>
+        </Label>
+        <Input
+          id="zone"
+          name="zone"
+          placeholder="Ej.: Chapinero, El Poblado, Cedritos"
+          maxLength={100}
+          value={zone}
+          onChange={(event) => setZone(event.target.value)}
+          aria-invalid={Boolean(errors?.zone)}
+          aria-describedby="zone-error"
+          className="h-10"
+        />
+        <p className="text-xs text-muted-foreground">
+          Visible para profesionales cercanos antes de aceptar.
+        </p>
+        <FieldError id="zone-error" messages={errors?.zone} />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="address">Dirección exacta</Label>
         <Input
           id="address"
           name="address"
           autoComplete="street-address"
-          placeholder="Calle o carrera, número, barrio y referencia"
+          placeholder="Calle o carrera, número, apto/casa y referencia"
           required
           value={address}
           onChange={(event) => setAddress(event.target.value)}
@@ -153,6 +176,9 @@ export function RequestForm({
           aria-describedby="address-error"
           className="h-10"
         />
+        <p className="text-xs text-muted-foreground">
+          Privada: solo se comparte con el profesional cuya cotización aceptes.
+        </p>
         <FieldError id="address-error" messages={errors?.address} />
 
         {coords && (

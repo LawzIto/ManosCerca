@@ -7,6 +7,7 @@ import { z } from "zod";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { HOME_PATH, safeNextPath } from "@/lib/auth/redirect";
 import { loginSchema, passwordSchema, signUpSchema, type AuthActionState } from "@/lib/auth/schemas";
+import { requireProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 function formValues(formData: FormData, keys: string[]) {
@@ -14,12 +15,21 @@ function formValues(formData: FormData, keys: string[]) {
 }
 
 async function siteOrigin() {
+  if (process.env.NEXT_PUBLIC_SITE_URL) {
+    return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "");
+  }
+
   const requestHeaders = await headers();
-  return (
-    process.env.NEXT_PUBLIC_SITE_URL ??
-    requestHeaders.get("origin") ??
-    `https://${requestHeaders.get("host")}`
-  );
+  const host = requestHeaders.get("host") ?? "";
+  if (/^[a-z0-9.-]+(:\d+)?$/i.test(host)) {
+    const isLocal = host.startsWith("localhost") || host.startsWith("127.0.0.1");
+    return `${isLocal ? "http" : "https"}://${host}`;
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Falta NEXT_PUBLIC_SITE_URL en producción");
+  }
+  return "http://localhost:3000";
 }
 
 export async function signIn(
@@ -91,6 +101,7 @@ export async function requestRecovery(_prev: AuthActionState, formData: FormData
 }
 
 export async function changePassword(_prev: AuthActionState, formData: FormData): Promise<AuthActionState> {
+  await requireProfile();
   const password = passwordSchema.safeParse(formData.get("password"));
   if (!password.success) {
     return {

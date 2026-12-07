@@ -12,12 +12,13 @@ import { createClient } from "@/lib/supabase/server";
 export async function openNotification(notificationId: string) {
   if (!z.uuid().safeParse(notificationId).success) redirect("/notificaciones");
 
-  await requireProfile();
+  const profile = await requireProfile();
   const supabase = await createClient();
   const { data: notification } = await supabase
     .from("notifications")
     .update({ read_at: new Date().toISOString() })
     .eq("id", notificationId)
+    .eq("user_id", profile.id)
     .is("read_at", null)
     .select("link")
     .maybeSingle();
@@ -25,8 +26,14 @@ export async function openNotification(notificationId: string) {
   // Si ya estaba leída, el update no devuelve fila: se lee el enlace aparte.
   const link =
     notification?.link ??
-    (await supabase.from("notifications").select("link").eq("id", notificationId).maybeSingle())
-      .data?.link;
+    (
+      await supabase
+        .from("notifications")
+        .select("link")
+        .eq("id", notificationId)
+        .eq("user_id", profile.id)
+        .maybeSingle()
+    ).data?.link;
 
   revalidatePath("/", "layout");
   redirect(link ? safeNextPath(link) : "/notificaciones");

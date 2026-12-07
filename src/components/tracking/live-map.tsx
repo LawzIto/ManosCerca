@@ -15,6 +15,12 @@ export interface LiveMapProps {
   className?: string;
 }
 
+function safeTooltipNode(text: string): HTMLElement {
+  const el = document.createElement("span");
+  el.textContent = text;
+  return el;
+}
+
 function createWorkerIcon(leaflet: typeof L) {
   return leaflet.divIcon({
     className: "",
@@ -141,11 +147,11 @@ export function LiveMap({
     if (workerLat != null && workerLng != null) {
       if (workerMarkerRef.current) {
         workerMarkerRef.current.setLatLng([workerLat, workerLng]);
-        workerMarkerRef.current.setTooltipContent(workerLabel);
+        workerMarkerRef.current.setTooltipContent(safeTooltipNode(workerLabel));
       } else {
         workerMarkerRef.current = leaflet
           .marker([workerLat, workerLng], { icon: createWorkerIcon(leaflet) })
-          .bindTooltip(workerLabel, { direction: "top", offset: [0, -10] })
+          .bindTooltip(safeTooltipNode(workerLabel), { direction: "top", offset: [0, -10] })
           .addTo(map);
       }
     } else if (workerMarkerRef.current) {
@@ -157,11 +163,11 @@ export function LiveMap({
     if (clientLat != null && clientLng != null) {
       if (clientMarkerRef.current) {
         clientMarkerRef.current.setLatLng([clientLat, clientLng]);
-        clientMarkerRef.current.setTooltipContent(clientLabel);
+        clientMarkerRef.current.setTooltipContent(safeTooltipNode(clientLabel));
       } else {
         clientMarkerRef.current = leaflet
           .marker([clientLat, clientLng], { icon: createClientIcon(leaflet) })
-          .bindTooltip(clientLabel, { direction: "top", offset: [0, -10] })
+          .bindTooltip(safeTooltipNode(clientLabel), { direction: "top", offset: [0, -10] })
           .addTo(map);
       }
     } else if (clientMarkerRef.current) {

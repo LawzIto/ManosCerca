@@ -30,9 +30,13 @@ export async function savePushSubscription(input: PushSubscriptionInput): Promis
 export async function deletePushSubscription(endpoint: string): Promise<{ error?: string }> {
   if (!z.url().safeParse(endpoint).success) return { error: "Suscripción no válida." };
 
-  await requireProfile();
+  const profile = await requireProfile();
   const supabase = await createClient();
-  const { error } = await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
+  const { error } = await supabase
+    .from("push_subscriptions")
+    .delete()
+    .eq("endpoint", endpoint)
+    .eq("user_id", profile.id);
 
   if (error) {
     console.error("deletePushSubscription", error);

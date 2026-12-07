@@ -7,7 +7,7 @@ import type { Tables } from "@/types/database";
 
 export type JobCardData = Pick<
   Tables<"service_requests">,
-  "id" | "title" | "address" | "budget_estimate" | "scheduled_at" | "created_at" | "distance_km"
+  "id" | "title" | "zone" | "budget_estimate" | "scheduled_at" | "created_at" | "distance_km"
 > & {
   category: Pick<Tables<"categories">, "slug" | "name"> | null;
   /** Por RLS, solo contiene la cotización del propio profesional (si existe). */
@@ -16,7 +16,7 @@ export type JobCardData = Pick<
 
 /** Columnas para `.select()` que coinciden con `JobCardData`. */
 export const JOB_CARD_COLUMNS =
-  "id, title, address, budget_estimate, scheduled_at, created_at, distance_km, category:categories(slug, name), proposals!proposals_request_id_fkey(status)" as const;
+  "id, title, zone, budget_estimate, scheduled_at, created_at, distance_km, category:categories(slug, name), proposals!proposals_request_id_fkey(status)" as const;
 
 export function JobCard({ job }: { job: JobCardData }) {
   const quoted = job.proposals?.some((proposal) => proposal.status === "pendiente");
@@ -66,7 +66,7 @@ export function JobCard({ job }: { job: JobCardData }) {
                     {formatDistance(job.distance_km)} ·
                   </span>
                 )}
-                <span className="truncate">{job.address}</span>
+                <span className="truncate">{job.zone ?? "Dirección protegida hasta aceptar"}</span>
               </p>
             </div>
           </div>
@@ -129,7 +129,7 @@ export function JobCard({ job }: { job: JobCardData }) {
                 {formatDistance(job.distance_km)} ·
               </span>
             )}
-            <span className="truncate">{job.address}</span>
+            <span className="truncate">{job.zone ?? "Dirección protegida hasta aceptar"}</span>
           </p>
         </div>
       </div>

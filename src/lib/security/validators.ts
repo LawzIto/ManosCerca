@@ -10,25 +10,34 @@ export function isValidUuid(value: unknown): value is string {
 }
 
 /**
- * [MEDIA-2] Filtra y sanitiza las URLs de imágenes de solicitudes para asegurar
- * que pertenezcan exclusivamente al bucket `request-images` del proyecto.
+ * [MEDIA-2] Filtra y sanitiza las URLs o paths de imágenes de solicitudes para
+ * asegurar que pertenezcan exclusivamente al bucket `request-images` y al dueño.
  */
-export function sanitizeRequestImageUrls(rawUrls: FormDataEntryValue[]): string[] {
-  const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+export function sanitizeRequestImageUrls(
+  rawUrls: FormDataEntryValue[],
+  ownerId: string,
+): string[] {
+  if (!isValidUuid(ownerId)) return [];
+
+  const baseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, "");
   const publicPrefix = `${baseUrl}/storage/v1/object/public/request-images/`;
   const authPrefix = `${baseUrl}/storage/v1/object/authenticated/request-images/`;
 
-  return rawUrls
+  const sanitized = rawUrls
     .map(String)
     .map((u) => u.trim())
-    .filter((url) => {
-      if (!url) return false;
-      return (
-        (baseUrl && (url.startsWith(publicPrefix) || url.startsWith(authPrefix))) ||
-        /^[0-9a-f-]{36}\/[0-9a-f0-9_-]+\.(jpg|jpeg|png|webp|gif)$/i.test(url)
-      );
+    .map((url) => {
+      if (baseUrl && url.startsWith(publicPrefix)) return url.slice(publicPrefix.length);
+      if (baseUrl && url.startsWith(authPrefix)) return url.slice(authPrefix.length);
+      return url;
     })
-    .slice(0, 4);
+    .filter((path) => {
+      if (!path || path.includes("..") || path.includes("\\")) return false;
+      if (!path.startsWith(`${ownerId}/`)) return false;
+      return /^[0-9a-f-]{36}\/[0-9a-f0-9_-]+\.(jpg|jpeg|png|webp|gif)$/i.test(path);
+    });
+
+  return Array.from(new Set(sanitized)).slice(0, 4);
 }
 
 /**

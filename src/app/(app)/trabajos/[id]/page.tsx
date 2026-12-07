@@ -33,7 +33,8 @@ export default async function JobDetailPage({ params }: PageProps<"/trabajos/[id
   const { data: job, error } = await supabase
     .from("service_requests")
     .select(
-      `id, title, description, address, latitude, longitude, budget_estimate, image_urls, status, created_at, started_at, completed_at, professional_id, distance_km,
+      `id, title, description, zone, budget_estimate, image_urls, status, created_at, started_at, completed_at, professional_id, distance_km,
+       location:request_locations(address, latitude, longitude),
        category:categories(slug, name),
        client:profiles!service_requests_client_id_fkey(full_name, rating_avg, rating_count),
        proposals!proposals_request_id_fkey(id, price, message, eta_minutes, status)`,
@@ -45,7 +46,11 @@ export default async function JobDetailPage({ params }: PageProps<"/trabajos/[id
   if (!job) notFound();
 
   const signedImageUrls = await getSignedRequestImages(job.image_urls);
-  const jobWithSignedImages = { ...job, image_urls: signedImageUrls };
+  const jobWithSignedImages = {
+    ...job,
+    address: job.location?.address ?? null,
+    image_urls: signedImageUrls,
+  };
 
   const isAssignedToMe = job.professional_id === profile.id;
   const myProposal = job.proposals[0];
@@ -96,9 +101,9 @@ export default async function JobDetailPage({ params }: PageProps<"/trabajos/[id
             status={job.status}
             startedAt={job.started_at}
             completedAt={job.completed_at}
-            clientLat={job.latitude}
-            clientLng={job.longitude}
-            clientAddress={job.address}
+            clientLat={job.location?.latitude}
+            clientLng={job.location?.longitude}
+            clientAddress={job.location?.address ?? job.zone ?? "Dirección no disponible"}
             clientName={job.client?.full_name}
             clientRating={job.client?.rating_avg}
             price={orderPrice}

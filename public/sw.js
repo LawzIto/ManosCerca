@@ -13,7 +13,11 @@ self.addEventListener("fetch", (event) => {
       (await caches.match("/sin-conexion.html")) || Response.error()));
   }
 });
-self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener("activate", (event) => event.waitUntil((async () => {
+  const keys = await caches.keys();
+  await Promise.all(keys.filter((key) => key !== OFFLINE_CACHE).map((key) => caches.delete(key)));
+  await self.clients.claim();
+})()));
 
 self.addEventListener("push", (event) => {
   let data = {};
@@ -36,7 +40,10 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data?.link || "/notificaciones", self.location.origin);
+  const parsed = new URL(event.notification.data?.link || "/notificaciones", self.location.origin);
+  const url = parsed.origin === self.location.origin
+    ? parsed
+    : new URL("/notificaciones", self.location.origin);
 
   event.waitUntil(
     (async () => {

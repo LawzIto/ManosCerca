@@ -32,7 +32,8 @@ export default async function RequestDetailPage({ params }: PageProps<"/solicitu
   const { data: request, error } = await supabase
     .from("service_requests")
     .select(
-      `id, title, description, address, latitude, longitude, budget_estimate, image_urls, status, created_at, professional_id,
+      `id, title, description, zone, budget_estimate, image_urls, status, created_at, professional_id,
+       location:request_locations(address, latitude, longitude),
        category:categories(slug, name),
        proposals!proposals_request_id_fkey(
          id, price, message, eta_minutes, status, created_at,
@@ -48,7 +49,11 @@ export default async function RequestDetailPage({ params }: PageProps<"/solicitu
   if (!request) notFound();
 
   const signedImageUrls = await getSignedRequestImages(request.image_urls);
-  const requestWithSignedImages = { ...request, image_urls: signedImageUrls };
+  const requestWithSignedImages = {
+    ...request,
+    address: request.location?.address ?? null,
+    image_urls: signedImageUrls,
+  };
 
   const isOpen = request.status === "pendiente";
   const isActive = request.status === "aceptado" || request.status === "en_progreso";
@@ -102,9 +107,9 @@ export default async function RequestDetailPage({ params }: PageProps<"/solicitu
         <ClientTrackingMap
           requestId={request.id}
           workerName={workerName}
-          clientAddress={request.address}
-          clientLat={request.latitude}
-          clientLng={request.longitude}
+          clientAddress={request.location?.address ?? request.zone ?? "Dirección del servicio"}
+          clientLat={request.location?.latitude}
+          clientLng={request.location?.longitude}
           initialTracking={initialTracking}
         />
       )}

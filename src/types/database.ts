@@ -265,6 +265,39 @@ export type Database = {
           },
         ]
       }
+      request_locations: {
+        Row: {
+          address: string
+          latitude: number | null
+          longitude: number | null
+          request_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          latitude?: number | null
+          longitude?: number | null
+          request_id: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          latitude?: number | null
+          longitude?: number | null
+          request_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "request_locations_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reviews: {
         Row: {
           comment: string | null
@@ -321,7 +354,6 @@ export type Database = {
       service_requests: {
         Row: {
           accepted_proposal_id: string | null
-          address: string
           budget_estimate: number | null
           cancelled_at: string | null
           category_id: number
@@ -331,20 +363,18 @@ export type Database = {
           description: string
           id: string
           image_urls: string[]
-          latitude: number | null
-          longitude: number | null
           professional_id: string | null
           scheduled_at: string | null
           started_at: string | null
           status: Database["public"]["Enums"]["request_status"]
           title: string
           updated_at: string
+          zone: string | null
           distance_km: number | null
         }
         ComputedFields: "distance_km"
         Insert: {
           accepted_proposal_id?: string | null
-          address: string
           budget_estimate?: number | null
           cancelled_at?: string | null
           category_id: number
@@ -354,18 +384,16 @@ export type Database = {
           description: string
           id?: string
           image_urls?: string[]
-          latitude?: number | null
-          longitude?: number | null
           professional_id?: string | null
           scheduled_at?: string | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["request_status"]
           title: string
           updated_at?: string
+          zone?: string | null
         }
         Update: {
           accepted_proposal_id?: string | null
-          address?: string
           budget_estimate?: number | null
           cancelled_at?: string | null
           category_id?: number
@@ -375,14 +403,13 @@ export type Database = {
           description?: string
           id?: string
           image_urls?: string[]
-          latitude?: number | null
-          longitude?: number | null
           professional_id?: string | null
           scheduled_at?: string | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["request_status"]
           title?: string
           updated_at?: string
+          zone?: string | null
         }
         Relationships: [
           {
@@ -487,7 +514,6 @@ export type Database = {
         Args: { p_proposal_id: string }
         Returns: {
           accepted_proposal_id: string | null
-          address: string
           budget_estimate: number | null
           cancelled_at: string | null
           category_id: number
@@ -497,14 +523,13 @@ export type Database = {
           description: string
           id: string
           image_urls: string[]
-          latitude: number | null
-          longitude: number | null
           professional_id: string | null
           scheduled_at: string | null
           started_at: string | null
           status: Database["public"]["Enums"]["request_status"]
           title: string
           updated_at: string
+          zone: string | null
         }
         SetofOptions: {
           from: "*"
@@ -512,6 +537,24 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      can_read_request_image: {
+        Args: { p_object_name: string }
+        Returns: boolean
+      }
+      create_service_request: {
+        Args: {
+          p_address: string
+          p_budget_estimate?: number
+          p_category_id: number
+          p_description: string
+          p_image_urls?: string[]
+          p_latitude?: number
+          p_longitude?: number
+          p_title: string
+          p_zone?: string
+        }
+        Returns: string
       }
       current_role_is: {
         Args: { target: Database["public"]["Enums"]["user_role"] }
@@ -541,7 +584,6 @@ export type Database = {
         Args: { p_category_ids?: number[] }
         Returns: {
           accepted_proposal_id: string | null
-          address: string
           budget_estimate: number | null
           cancelled_at: string | null
           category_id: number
@@ -551,14 +593,13 @@ export type Database = {
           description: string
           id: string
           image_urls: string[]
-          latitude: number | null
-          longitude: number | null
           professional_id: string | null
           scheduled_at: string | null
           started_at: string | null
           status: Database["public"]["Enums"]["request_status"]
           title: string
           updated_at: string
+          zone: string | null
         }[]
         SetofOptions: {
           from: "*"
@@ -594,7 +635,6 @@ export type Database = {
         }
         Returns: {
           accepted_proposal_id: string | null
-          address: string
           budget_estimate: number | null
           cancelled_at: string | null
           category_id: number
@@ -604,14 +644,13 @@ export type Database = {
           description: string
           id: string
           image_urls: string[]
-          latitude: number | null
-          longitude: number | null
           professional_id: string | null
           scheduled_at: string | null
           started_at: string | null
           status: Database["public"]["Enums"]["request_status"]
           title: string
           updated_at: string
+          zone: string | null
         }
         SetofOptions: {
           from: "*"

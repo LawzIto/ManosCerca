@@ -8,9 +8,10 @@ import type { Tables } from "@/types/database";
 
 type Request = Pick<
   Tables<"service_requests">,
-  "title" | "description" | "address" | "budget_estimate" | "image_urls" | "status" | "created_at"
+  "title" | "description" | "zone" | "budget_estimate" | "image_urls" | "status" | "created_at"
 > &
   Partial<Pick<Tables<"service_requests">, "distance_km">> & {
+    address?: string | null;
     category: Pick<Tables<"categories">, "slug" | "name"> | null;
   };
 
@@ -44,7 +45,7 @@ export function RequestSummary({ request }: { request: Request }) {
           <p className="flex items-start gap-2.5 text-[#5B6B7F]">
             <MapPin className="mt-0.5 size-4 shrink-0 text-[#0165F0]" aria-hidden />
             <span className="text-[#062244]">
-              {request.address}
+              {request.address || request.zone || "Dirección exacta protegida hasta aceptar cotización"}
               {request.distance_km != null && (
                 <span className="font-semibold text-[#0165F0]">
                   {" "}

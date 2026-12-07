@@ -35,7 +35,7 @@ export default async function HomePage() {
     supabase.from("service_requests").select(REQUEST_CARD_COLUMNS)
       .eq("client_id", profile.id).order("created_at", { ascending: false }).limit(3),
     supabase.from("service_requests")
-      .select("id, title, status, address, latitude, longitude, category:categories(name), professional:profiles!service_requests_professional_id_fkey(full_name, rating_avg, rating_count)")
+      .select("id, title, status, zone, location:request_locations(address, latitude, longitude), category:categories(name), professional:profiles!service_requests_professional_id_fkey(full_name, rating_avg, rating_count)")
       .eq("client_id", profile.id).in("status", ["aceptado", "en_progreso"])
       .order("updated_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
@@ -82,7 +82,7 @@ export default async function HomePage() {
             <div><Link href={`/solicitudes/${job.id}`} className="break-words font-bold hover:underline">{job.title}</Link>
               <p className="text-xs text-brand-slate">{job.professional?.full_name} · {job.category?.name}{job.professional && job.professional.rating_count > 0 && ` · ★ ${job.professional.rating_avg}`}</p></div>
             <ContactCard requestId={job.id} title="Contacto" />
-            <ClientTrackingMap key={job.id} requestId={job.id} workerName={job.professional?.full_name || "el profesional"} clientAddress={job.address} clientLat={job.latitude} clientLng={job.longitude} initialTracking={tracking?.data} />
+            <ClientTrackingMap key={job.id} requestId={job.id} workerName={job.professional?.full_name || "el profesional"} clientAddress={job.location?.address ?? job.zone ?? "Dirección del servicio"} clientLat={job.location?.latitude} clientLng={job.location?.longitude} initialTracking={tracking?.data} />
           </div>
         </section>}
         <section className="space-y-3">

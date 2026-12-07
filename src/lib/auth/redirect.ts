@@ -3,8 +3,14 @@ export const HOME_PATH = "/inicio";
 
 /** Acepta solo rutas internas para evitar open redirects (`//evil.com`, `https://…`). */
 export function safeNextPath(next: string | null | undefined): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) {
+  if (!next || !next.startsWith("/") || next.startsWith("//") || /[\r\n\t\\]/.test(next)) {
     return HOME_PATH;
   }
-  return next;
+  try {
+    const parsed = new URL(next, "http://localhost");
+    if (parsed.origin !== "http://localhost") return HOME_PATH;
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return HOME_PATH;
+  }
 }
