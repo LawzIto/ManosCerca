@@ -87,6 +87,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/historia
             {services.map((service) => {
               const counterpart = isProfessional ? service.client : service.professional;
               const myRating = myRatings.get(service.id);
+              const date = service.completed_at ?? service.cancelled_at;
               return (
                 <li key={service.id}>
                   <Link
@@ -99,7 +100,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/historia
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="flex items-baseline justify-between gap-2">
                         <span className="truncate font-medium">{service.title}</span>
-                        {service.accepted && (
+                        {service.accepted && !cancelled && (
                           <span className="shrink-0 font-semibold tabular-nums">
                             {formatCurrency(service.accepted.price)}
                           </span>
@@ -107,7 +108,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/historia
                       </span>
                       <span className="truncate text-xs text-muted-foreground">
                         {counterpart?.full_name || (isProfessional ? "Cliente" : "Profesional")}
-                        {service.completed_at && ` · ${formatDate(service.completed_at)}`}
+                        {date && ` · ${formatDate(date)}`}
                       </span>
                       {cancelled ? <Badge>Cancelado</Badge> : myRating ? (
                         <Stars rating={myRating} className="self-start [&_svg]:size-3" />

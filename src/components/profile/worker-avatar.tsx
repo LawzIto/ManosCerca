@@ -1,19 +1,30 @@
 "use client";
 
 import { cn } from "cn";
+import { useEffect } from "react";
+
 import { UserAvatar } from "@/components/profile/user-avatar";
 import { useWorkerAvailabilityStore } from "@/stores/worker-availability-store";
 
 export function WorkerAvatar({
   name,
   url,
+  initialAvailable,
   className,
 }: {
   name: string;
   url: string | null | undefined;
+  initialAvailable: boolean;
   className?: string;
 }) {
-  const isAvailable = useWorkerAvailabilityStore((s) => s.isAvailable);
+  const storeAvailable = useWorkerAvailabilityStore((s) => s.isAvailable);
+  const hydrate = useWorkerAvailabilityStore((s) => s.hydrate);
+
+  useEffect(() => {
+    hydrate(initialAvailable);
+  }, [hydrate, initialAvailable]);
+
+  const isAvailable = storeAvailable ?? initialAvailable;
 
   return (
     <div className="relative inline-flex items-center justify-center">

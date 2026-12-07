@@ -18,6 +18,11 @@ export function RecoveryForm({ reset = false }: { reset?: boolean }) {
       {state.error && <FormAlert variant="error">{state.error}</FormAlert>}
       <Label htmlFor="credential">{reset ? "Nueva contraseña" : "Correo registrado"}</Label>
       <Input id="credential" required type={reset ? "password" : "email"} name={reset ? "password" : "email"} minLength={reset ? 8 : undefined} autoComplete={reset ? "new-password" : "email"} />
+      {reset && (
+        <p className="text-xs text-[#5B6B7F]">
+          Mínimo 8 caracteres, con al menos una letra y un número.
+        </p>
+      )}
       <Button type="submit" disabled={pending}>{pending ? "Enviando…" : reset ? "Guardar contraseña" : "Enviar enlace de recuperación"}</Button>
     </form>}
     <Link href="/login" className="text-center text-sm font-semibold text-brand-electric">Volver a iniciar sesión</Link>

@@ -5,7 +5,7 @@ const MESSAGES: Record<string, string> = {
   email_not_confirmed: "Confirma tu correo antes de ingresar. Revisa tu bandeja de entrada.",
   user_already_exists: "Ya existe una cuenta con este correo.",
   email_exists: "Ya existe una cuenta con este correo.",
-  weak_password: "La contraseña es demasiado débil. Usa una más larga o variada.",
+  weak_password: "La contraseña debe tener al menos 8 caracteres e incluir al menos una letra y un número.",
   email_address_invalid: "Ingresa un correo válido.",
   over_email_send_rate_limit: "Demasiados intentos. Espera unos minutos y vuelve a intentar.",
   over_request_rate_limit: "Demasiados intentos. Espera unos minutos y vuelve a intentar.",

@@ -99,6 +99,9 @@ export function SignUpForm({ defaultRole }: { defaultRole?: "client" | "professi
           aria-describedby="password-error"
           className="h-12"
         />
+        <p className="text-xs text-[#5B6B7F]">
+          Mínimo 8 caracteres, con al menos una letra y un número.
+        </p>
         <FieldError id="password-error" messages={errors?.password} />
       </div>
 

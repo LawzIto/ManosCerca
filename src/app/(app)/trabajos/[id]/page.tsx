@@ -88,6 +88,7 @@ export default async function JobDetailPage({ params }: PageProps<"/trabajos/[id
               userId={profile.id}
               counterpartName={job.client?.full_name || "el cliente"}
             />
+            <RequestSummary request={jobWithSignedImages} />
           </div>
         ) : (
           <AssignedJobSection
@@ -101,6 +102,7 @@ export default async function JobDetailPage({ params }: PageProps<"/trabajos/[id
             clientName={job.client?.full_name}
             clientRating={job.client?.rating_avg}
             price={orderPrice}
+            request={jobWithSignedImages}
           />
         )
       ) : (
@@ -176,6 +178,7 @@ function AssignedJobSection({
   clientName,
   clientRating,
   price,
+  request,
 }: {
   jobId: string;
   status: Enums<"request_status">;
@@ -187,11 +190,15 @@ function AssignedJobSection({
   clientName?: string | null;
   clientRating?: number | null;
   price: number;
+  request: React.ComponentProps<typeof RequestSummary>["request"];
 }) {
   if (status === "cancelado") {
     return (
-      <div className="rounded-2xl border border-dashed border-[#E3E9F3] bg-white p-6 text-center text-sm text-[#5B6B82]">
-        El cliente canceló este servicio.
+      <div className="flex flex-col gap-4">
+        <div className="rounded-2xl border border-dashed border-[#E3E9F3] bg-white p-6 text-center text-sm text-[#5B6B82]">
+          El cliente canceló este servicio.
+        </div>
+        <RequestSummary request={request} />
       </div>
     );
   }
@@ -207,6 +214,9 @@ function AssignedJobSection({
         latitude={clientLat}
         longitude={clientLng}
       />
+
+      {/* Resumen y fotos del problema reportado */}
+      <RequestSummary request={request} />
 
       {/* Línea de tiempo vertical de 5 fases */}
       <OrderTimeline

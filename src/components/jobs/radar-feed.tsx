@@ -1,10 +1,10 @@
 "use client";
 
-import { useWorkerAvailabilityStore } from "@/stores/worker-availability-store";
 import { CategoryFilterChips } from "@/components/jobs/category-filter-chips";
 import { EmptyStateRadar } from "@/components/jobs/empty-state-radar";
 import { JobCard, type JobCardData } from "@/components/jobs/job-card";
 import { OfflineStateCard } from "@/components/jobs/offline-state-card";
+import { useWorkerAvailabilityStore } from "@/stores/worker-availability-store";
 
 interface RadarFeedProps {
   jobs: JobCardData[];
@@ -13,6 +13,7 @@ interface RadarFeedProps {
   radiusKm?: number;
   hasWorkArea: boolean;
   selectedCategorySlug?: string;
+  initialAvailable: boolean;
 }
 
 export function RadarFeed({
@@ -22,8 +23,10 @@ export function RadarFeed({
   radiusKm = 5,
   hasWorkArea,
   selectedCategorySlug,
+  initialAvailable,
 }: RadarFeedProps) {
-  const isAvailable = useWorkerAvailabilityStore((s) => s.isAvailable);
+  const storeAvailable = useWorkerAvailabilityStore((s) => s.isAvailable);
+  const isAvailable = storeAvailable ?? initialAvailable;
 
   // Estado Desconectado
   if (!isAvailable) {

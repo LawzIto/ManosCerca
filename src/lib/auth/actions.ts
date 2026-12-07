@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { authErrorMessage } from "@/lib/auth/errors";
 import { HOME_PATH, safeNextPath } from "@/lib/auth/redirect";
-import { loginSchema, signUpSchema, type AuthActionState } from "@/lib/auth/schemas";
+import { loginSchema, passwordSchema, signUpSchema, type AuthActionState } from "@/lib/auth/schemas";
 import { createClient } from "@/lib/supabase/server";
 
 function formValues(formData: FormData, keys: string[]) {
@@ -91,8 +91,14 @@ export async function requestRecovery(_prev: AuthActionState, formData: FormData
 }
 
 export async function changePassword(_prev: AuthActionState, formData: FormData): Promise<AuthActionState> {
-  const password = signUpSchema.shape.password.safeParse(formData.get("password"));
-  if (!password.success) return { error: "Usa una contraseña de entre 8 y 72 caracteres." };
+  const password = passwordSchema.safeParse(formData.get("password"));
+  if (!password.success) {
+    return {
+      error:
+        password.error.issues[0]?.message ??
+        "Usa una contraseña de al menos 8 caracteres con letras y números.",
+    };
+  }
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password: password.data });
   if (error) return { error: authErrorMessage(error) };

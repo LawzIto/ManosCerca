@@ -75,14 +75,14 @@ export default async function HomePage() {
         </div>
       </div>
       <div className="grid min-w-0 grid-cols-1 gap-5">
-        {job && <section className="hidden space-y-3 lg:block">
+        {job && <section className="space-y-3">
           <h2 className="text-xs font-semibold tracking-wide text-brand-slate uppercase">Solicitud activa en curso</h2>
           <div className="grid gap-4 rounded-3xl border border-brand-border bg-white p-5">
             <ServiceStepper currentStatus={job.status} />
             <div><Link href={`/solicitudes/${job.id}`} className="break-words font-bold hover:underline">{job.title}</Link>
               <p className="text-xs text-brand-slate">{job.professional?.full_name} · {job.category?.name}{job.professional && job.professional.rating_count > 0 && ` · ★ ${job.professional.rating_avg}`}</p></div>
             <ContactCard requestId={job.id} title="Contacto" />
-            <ClientTrackingMap key={job.id} initiallyOpen requestId={job.id} workerName={job.professional?.full_name || "el profesional"} clientAddress={job.address} clientLat={job.latitude} clientLng={job.longitude} initialTracking={tracking?.data} />
+            <ClientTrackingMap key={job.id} requestId={job.id} workerName={job.professional?.full_name || "el profesional"} clientAddress={job.address} clientLat={job.latitude} clientLng={job.longitude} initialTracking={tracking?.data} />
           </div>
         </section>}
         <section className="space-y-3">

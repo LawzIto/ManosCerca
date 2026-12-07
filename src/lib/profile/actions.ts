@@ -124,3 +124,26 @@ export async function updateWorkArea(
   revalidatePath("/trabajos", "layout");
   return { success: "Zona de trabajo actualizada" };
 }
+
+export async function setMyAvailability(isAvailable: boolean): Promise<{ error?: string }> {
+  const parsed = z.boolean().safeParse(isAvailable);
+  if (!parsed.success) {
+    return { error: "Valor de disponibilidad no válido." };
+  }
+
+  const profile = await requireRole("professional");
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("profiles")
+    .update({ is_available: parsed.data })
+    .eq("id", profile.id);
+
+  if (error) {
+    console.error("setMyAvailability", error);
+    return { error: "No pudimos actualizar tu disponibilidad. Intenta de nuevo." };
+  }
+
+  revalidatePath("/trabajos");
+  revalidatePath("/", "layout");
+  return {};
+}

@@ -1,10 +1,12 @@
 "use client";
 
 import { Clock, Zap } from "lucide-react";
+
 import { useWorkerAvailabilityStore } from "@/stores/worker-availability-store";
 
 export function OfflineStateCard({ radiusKm = 5 }: { radiusKm?: number }) {
-  const setIsAvailable = useWorkerAvailabilityStore((s) => s.setIsAvailable);
+  const updateAvailability = useWorkerAvailabilityStore((s) => s.updateAvailability);
+  const isPending = useWorkerAvailabilityStore((s) => s.isPending);
 
   return (
     <div className="flex flex-col gap-4">
@@ -23,11 +25,12 @@ export function OfflineStateCard({ radiusKm = 5 }: { radiusKm?: number }) {
 
         <button
           type="button"
-          onClick={() => setIsAvailable(true)}
-          className="mt-5 flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#0866FF] px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#0A4FCC] active:scale-[0.99]"
+          disabled={isPending}
+          onClick={() => void updateAvailability(true)}
+          className="mt-5 flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#0866FF] px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#0A4FCC] active:scale-[0.99] disabled:opacity-60"
         >
           <Zap className="size-5" />
-          Conectarme para recibir trabajos
+          {isPending ? "Conectando…" : "Conectarme para recibir trabajos"}
         </button>
       </div>
 

@@ -53,7 +53,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               className="rounded-full focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
             >
               {isWorker ? (
-                <WorkerAvatar name={profile.full_name} url={profile.avatar_url} />
+                <WorkerAvatar
+                  name={profile.full_name}
+                  url={profile.avatar_url}
+                  initialAvailable={profile.is_available}
+                />
               ) : (
                 <UserAvatar name={profile.full_name} url={profile.avatar_url} />
               )}

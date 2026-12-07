@@ -194,27 +194,33 @@ export default async function MyJobsPage() {
           </div>
 
           <ul className="flex flex-col gap-2">
-            {completedJobs.slice(0, 3).map((job) => (
-              <li key={job.id}>
-                <Link
-                  href={`/trabajos/${job.id}`}
-                  className="flex items-center gap-3 rounded-xl border border-[#E3E9F3] bg-white p-3 shadow-xs hover:border-[#0866FF]/20"
-                >
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#E3F6EE] text-[#12805C]">
-                    <CheckCircle2 className="size-4" />
-                  </span>
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-xs font-semibold text-[#0B1F3A]">
-                      {job.title}
+            {completedJobs.slice(0, 3).map((job) => {
+              const price = job.accepted_proposal?.price ?? job.budget_estimate;
+
+              return (
+                <li key={job.id}>
+                  <Link
+                    href={`/trabajos/${job.id}`}
+                    className="flex items-center gap-3 rounded-xl border border-[#E3E9F3] bg-white p-3 shadow-xs hover:border-[#0866FF]/20"
+                  >
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#E3F6EE] text-[#12805C]">
+                      <CheckCircle2 className="size-4" />
                     </span>
-                    <span className="truncate text-[11px] text-[#5B6B82]">{job.address}</span>
-                  </div>
-                  <span className="text-xs font-bold text-[#12805C]">
-                    {formatCurrency(job.budget_estimate ?? 0)}
-                  </span>
-                </Link>
-              </li>
-            ))}
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-xs font-semibold text-[#0B1F3A]">
+                        {job.title}
+                      </span>
+                      <span className="truncate text-[11px] text-[#5B6B82]">{job.address}</span>
+                    </div>
+                    {price != null && (
+                      <span className="shrink-0 text-xs font-bold text-[#12805C]">
+                        {formatCurrency(price)}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

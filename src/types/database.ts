@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.17"
+    PostgrestVersion: "14.18"
   }
   public: {
     Tables: {
@@ -24,6 +24,7 @@ export type Database = {
           slug: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           icon?: string | null
@@ -56,6 +57,7 @@ export type Database = {
           type: Database["public"]["Enums"]["notification_type"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -100,6 +102,7 @@ export type Database = {
           category_id: number
           professional_id: string
         }
+        ComputedFields: never
         Insert: {
           category_id: number
           professional_id: string
@@ -132,6 +135,7 @@ export type Database = {
           created_at: string
           full_name: string
           id: string
+          is_available: boolean
           phone: string | null
           rating_avg: number
           rating_count: number
@@ -139,12 +143,14 @@ export type Database = {
           updated_at: string
           verification_status: Database["public"]["Enums"]["verification_status"]
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
           created_at?: string
           full_name?: string
           id: string
+          is_available?: boolean
           phone?: string | null
           rating_avg?: number
           rating_count?: number
@@ -158,6 +164,7 @@ export type Database = {
           created_at?: string
           full_name?: string
           id?: string
+          is_available?: boolean
           phone?: string | null
           rating_avg?: number
           rating_count?: number
@@ -179,6 +186,7 @@ export type Database = {
           status: Database["public"]["Enums"]["proposal_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           eta_minutes?: number | null
@@ -228,6 +236,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -266,6 +275,7 @@ export type Database = {
           reviewee_id: string
           reviewer_id: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string
@@ -331,6 +341,7 @@ export type Database = {
           updated_at: string
           distance_km: number | null
         }
+        ComputedFields: "distance_km"
         Insert: {
           accepted_proposal_id?: string | null
           address: string
@@ -411,6 +422,7 @@ export type Database = {
           worker_latitude: number
           worker_longitude: number
         }
+        ComputedFields: never
         Insert: {
           request_id: string
           updated_at?: string
@@ -441,6 +453,7 @@ export type Database = {
           radius_km: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           latitude: number
           longitude: number
@@ -515,9 +528,9 @@ export type Database = {
         } & "the function public.distance_km with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
       format_cop: { Args: { p_amount: number }; Returns: string }
-      get_my_phone: { Args: never; Returns: string }
+      get_my_phone: { Args: Record<PropertyKey, never>; Returns: string }
       get_my_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           completed_count: number
           month_amount: number

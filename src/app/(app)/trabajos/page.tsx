@@ -84,13 +84,14 @@ export default async function AvailableJobsPage({ searchParams }: PageProps<"/tr
 
       <div className="flex flex-col gap-3.5">
         {/* Fila de Disponibilidad con interruptor táctil (52px) */}
-        <AvailabilityRow />
+        <AvailabilityRow initialAvailable={profile.is_available} />
 
-        {/* Resumen del Día: Ganancias acumuladas y calificación */}
+        {/* Resumen del Día: Ganancias del mes y calificación */}
         <DailySummaryCard
-          todayEarnings={stats.month_amount}
+          monthEarnings={Number(stats.month_amount)}
           servicesCount={stats.completed_count}
-          rating={profile.rating_avg}
+          rating={Number(profile.rating_avg)}
+          ratingCount={profile.rating_count}
         />
 
         {/* Feed del Radar: Estados Dinámicos (Desconectado, Vacío o Lista con Urgencias) */}
@@ -101,6 +102,7 @@ export default async function AvailableJobsPage({ searchParams }: PageProps<"/tr
           radiusKm={workArea?.radius_km ?? 5}
           hasWorkArea={Boolean(workArea)}
           selectedCategorySlug={selected?.slug}
+          initialAvailable={profile.is_available}
         />
       </div>
     </>
