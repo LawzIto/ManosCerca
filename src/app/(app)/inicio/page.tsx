@@ -43,7 +43,7 @@ export default async function HomePage() {
   if (requests.error) throw requests.error;
   if (active.error) throw active.error;
   const job = active.data;
-  const tracking = job ? await supabase.from("tracking_locations").select("worker_latitude, worker_longitude")
+  const tracking = job ? await supabase.from("tracking_locations").select("worker_latitude, worker_longitude, updated_at")
     .eq("request_id", job.id).maybeSingle() : null;
 
   return (

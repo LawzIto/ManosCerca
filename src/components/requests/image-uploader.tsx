@@ -2,9 +2,10 @@
 
 import { ImagePlus, Loader2, X } from "lucide-react";
 import Image from "next/image";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { compressRequestImage } from "@/lib/image-compress";
 import { hasValidImageMagicBytes } from "@/lib/security/validators";
 import { createClient } from "@/lib/supabase/client";
 
@@ -20,25 +21,43 @@ const MIME_TO_EXT: Record<string, string> = {
 };
 
 interface UploadedImage {
-  url: string;
+  path: string;
   previewUrl: string;
 }
 
 interface Props {
   /** Nombre del campo hidden que se enviará con el form (puede repetirse). */
   fieldName?: string;
-  onChange?: (urls: string[]) => void;
+  onChange?: (paths: string[]) => void;
+  onUploadingChange?: (uploading: boolean) => void;
 }
 
-export function ImageUploader({ fieldName = "imageUrl", onChange }: Props) {
+export function ImageUploader({ fieldName = "imageUrl", onChange, onUploadingChange }: Props) {
   const [images, setImages] = useState<UploadedImage[]>([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const imagesRef = useRef<UploadedImage[]>([]);
+
+  useEffect(() => {
+    imagesRef.current = images;
+  }, [images]);
+
+  useEffect(() => {
+    onUploadingChange?.(uploading);
+  }, [onUploadingChange, uploading]);
+
+  useEffect(() => {
+    return () => {
+      imagesRef.current.forEach((img) => URL.revokeObjectURL(img.previewUrl));
+    };
+  }, []);
 
   const uploadFile = useCallback(async (file: File): Promise<string> => {
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) throw new Error("No autenticado");
 
     const ext = MIME_TO_EXT[file.type] ?? "jpg";
@@ -50,8 +69,7 @@ export function ImageUploader({ fieldName = "imageUrl", onChange }: Props) {
 
     if (uploadError) throw uploadError;
 
-    const { data } = supabase.storage.from("request-images").getPublicUrl(path);
-    return data.publicUrl;
+    return path;
   }, []);
 
   const handleFiles = useCallback(
@@ -86,18 +104,22 @@ export function ImageUploader({ fieldName = "imageUrl", onChange }: Props) {
       }
 
       setUploading(true);
+      const tempPreviewUrls: string[] = [];
       try {
         const uploaded = await Promise.all(
           toUpload.map(async (file) => {
-            const previewUrl = URL.createObjectURL(file);
-            const url = await uploadFile(file);
-            return { url, previewUrl };
+            const compressed = await compressRequestImage(file);
+            const previewUrl = URL.createObjectURL(compressed);
+            tempPreviewUrls.push(previewUrl);
+            const path = await uploadFile(compressed);
+            return { path, previewUrl };
           }),
         );
         const next = [...images, ...uploaded];
         setImages(next);
-        onChange?.(next.map((img) => img.url));
+        onChange?.(next.map((img) => img.path));
       } catch (err) {
+        tempPreviewUrls.forEach((url) => URL.revokeObjectURL(url));
         console.error("ImageUploader upload error:", err);
         setError("No se pudo subir una o más imágenes. Intenta de nuevo.");
       } finally {
@@ -111,11 +133,19 @@ export function ImageUploader({ fieldName = "imageUrl", onChange }: Props) {
   const removeImage = useCallback(
     (index: number) => {
       const removed = images[index];
-      if (removed) URL.revokeObjectURL(removed.previewUrl);
+      if (removed) {
+        URL.revokeObjectURL(removed.previewUrl);
+        void createClient()
+          .storage.from("request-images")
+          .remove([removed.path])
+          .then(({ error: rmErr }) => {
+            if (rmErr) console.error("ImageUploader remove error:", rmErr);
+          });
+      }
 
       const next = images.filter((_, i) => i !== index);
       setImages(next);
-      onChange?.(next.map((img) => img.url));
+      onChange?.(next.map((img) => img.path));
     },
     [images, onChange],
   );
@@ -123,7 +153,7 @@ export function ImageUploader({ fieldName = "imageUrl", onChange }: Props) {
   const handleDrop = useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
       e.preventDefault();
-      handleFiles(e.dataTransfer.files);
+      void handleFiles(e.dataTransfer.files);
     },
     [handleFiles],
   );
@@ -134,7 +164,7 @@ export function ImageUploader({ fieldName = "imageUrl", onChange }: Props) {
     <div className="flex flex-col gap-3">
       {/* Hidden inputs para el FormData */}
       {images.map((img) => (
-        <input key={img.url} type="hidden" name={fieldName} value={img.url} />
+        <input key={img.path} type="hidden" name={fieldName} value={img.path} />
       ))}
 
       {/* Zona de drop / botón */}
@@ -155,9 +185,7 @@ export function ImageUploader({ fieldName = "imageUrl", onChange }: Props) {
             <ImagePlus className="size-6 text-muted-foreground" aria-hidden />
           )}
           <span>
-            {uploading
-              ? "Subiendo…"
-              : "Haz clic o arrastra imágenes aquí"}
+            {uploading ? "Optimizando y subiendo…" : "Haz clic o arrastra imágenes aquí"}
           </span>
           <span className="text-xs">JPG, PNG, WebP o GIF · máx. 10 MB · hasta {MAX_FILES} fotos</span>
           <input
@@ -167,7 +195,7 @@ export function ImageUploader({ fieldName = "imageUrl", onChange }: Props) {
             multiple
             className="sr-only"
             aria-hidden
-            onChange={(e) => handleFiles(e.target.files)}
+            onChange={(e) => void handleFiles(e.target.files)}
           />
         </div>
       )}
@@ -176,7 +204,7 @@ export function ImageUploader({ fieldName = "imageUrl", onChange }: Props) {
       {images.length > 0 && (
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Imágenes seleccionadas">
           {images.map((img, i) => (
-            <li key={img.url} className="relative aspect-square overflow-hidden rounded-lg border bg-muted">
+            <li key={img.path} className="relative aspect-square overflow-hidden rounded-lg border bg-muted">
               <Image
                 src={img.previewUrl}
                 alt={`Imagen ${i + 1}`}
@@ -207,4 +235,3 @@ export function ImageUploader({ fieldName = "imageUrl", onChange }: Props) {
     </div>
   );
 }
-

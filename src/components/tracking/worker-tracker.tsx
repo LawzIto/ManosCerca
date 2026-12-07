@@ -1,12 +1,16 @@
 "use client";
 
 import { MapPin, Navigation, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { LiveMap } from "@/components/tracking/live-map";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 
 type WorkerCoords = { lat: number; lng: number } | null;
+
+const MIN_SEND_INTERVAL_MS = 8_000;
+const FALLBACK_POLL_MS = 15_000;
 
 interface Props {
   requestId: string;
@@ -19,8 +23,8 @@ interface Props {
 /**
  * Componente para el PROFESIONAL.
  * - Pide permiso de GPS.
- * - Publica su posición en `tracking_locations` cada 10 segundos mientras esté activo.
- * - Muestra un botón directo a Google Maps / Waze con ruta hacia el cliente.
+ * - Publica su posición en `tracking_locations` con throttling (mín. cada 8 s) mientras esté activo.
+ * - Muestra mapa interactivo y botones directos a Google Maps / Waze hacia el cliente.
  */
 export function WorkerTracker({ requestId, clientLat, clientLng, clientAddress }: Props) {
   const [sharing, setSharing] = useState(false);
@@ -29,15 +33,38 @@ export function WorkerTracker({ requestId, clientLat, clientLng, clientAddress }
   const [showNav, setShowNav] = useState(false);
   const watchIdRef = useRef<number | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const lastSentAtRef = useRef(0);
 
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
+
+  const clearLocalWatchers = useCallback(() => {
+    if (watchIdRef.current !== null) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+    if (intervalRef.current !== null) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+  }, []);
 
   const pushLocation = useCallback(
-    async (lat: number, lng: number) => {
-      await supabase.from("tracking_locations").upsert(
+    async (lat: number, lng: number, force = false) => {
+      const now = Date.now();
+      if (!force && now - lastSentAtRef.current < MIN_SEND_INTERVAL_MS) return;
+      lastSentAtRef.current = now;
+
+      const { error: upsertError } = await supabase.from("tracking_locations").upsert(
         { request_id: requestId, worker_latitude: lat, worker_longitude: lng },
         { onConflict: "request_id" },
       );
+
+      if (upsertError) {
+        console.error("WorkerTracker upsert error:", upsertError);
+        setError("No se pudo actualizar tu ubicación. Verificando conexión…");
+      } else {
+        setError(null);
+      }
     },
     [requestId, supabase],
   );
@@ -47,6 +74,9 @@ export function WorkerTracker({ requestId, clientLat, clientLng, clientAddress }
       setError("Tu dispositivo no soporta geolocalización.");
       return;
     }
+
+    clearLocalWatchers();
+    lastSentAtRef.current = 0;
     setError(null);
     setSharing(true);
 
@@ -54,46 +84,69 @@ export function WorkerTracker({ requestId, clientLat, clientLng, clientAddress }
       (pos) => {
         const { latitude: lat, longitude: lng } = pos.coords;
         setCoords({ lat, lng });
-        pushLocation(lat, lng);
+        void pushLocation(lat, lng);
       },
       (err) => {
-        setError(err.code === 1 ? "Permiso de ubicación denegado." : "Error al obtener ubicación.");
+        clearLocalWatchers();
         setSharing(false);
+        setError(
+          err.code === 1
+            ? "Permiso de ubicación denegado."
+            : err.code === 2
+              ? "No pudimos determinar tu ubicación actual."
+              : "Tiempo de espera agotado al obtener tu ubicación.",
+        );
       },
       { enableHighAccuracy: true, maximumAge: 10_000, timeout: 15_000 },
     );
 
-    // También publica cada 10 s aunque watchPosition no dispare
+    // Respaldo cada 15 s si watchPosition no dispara eventos en dispositivos en reposo
     intervalRef.current = setInterval(() => {
-      navigator.geolocation.getCurrentPosition((pos) => {
-        const { latitude: lat, longitude: lng } = pos.coords;
-        setCoords({ lat, lng });
-        pushLocation(lat, lng);
-      });
-    }, 10_000);
-  }, [pushLocation]);
+      if (Date.now() - lastSentAtRef.current < FALLBACK_POLL_MS - 1_000) return;
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude: lat, longitude: lng } = pos.coords;
+          setCoords({ lat, lng });
+          void pushLocation(lat, lng, true);
+        },
+        (err) => {
+          console.warn("Geolocation fallback:", err.message);
+        },
+        { enableHighAccuracy: true, maximumAge: 10_000, timeout: 15_000 },
+      );
+    }, FALLBACK_POLL_MS);
+  }, [clearLocalWatchers, pushLocation]);
 
-  const stopSharing = useCallback(() => {
-    if (watchIdRef.current !== null) navigator.geolocation.clearWatch(watchIdRef.current);
-    if (intervalRef.current !== null) clearInterval(intervalRef.current);
-    watchIdRef.current = null;
-    intervalRef.current = null;
+  const stopSharing = useCallback(async () => {
+    clearLocalWatchers();
     setSharing(false);
     setCoords(null);
-  }, []);
+    const { error: deleteError } = await supabase
+      .from("tracking_locations")
+      .delete()
+      .eq("request_id", requestId);
+    if (deleteError) {
+      console.error("WorkerTracker delete error:", deleteError);
+    }
+  }, [clearLocalWatchers, requestId, supabase]);
 
-  // Limpiar al desmontar
-  useEffect(() => () => stopSharing(), [stopSharing]);
+  // Limpiar watchers locales al desmontar (sin borrar el registro en BD para respetar Strict Mode)
+  useEffect(() => clearLocalWatchers, [clearLocalWatchers]);
+
+  const clientPosition =
+    clientLat != null && clientLng != null ? { lat: clientLat, lng: clientLng } : null;
 
   // URLs de navegación hacia el cliente
-  const destination = clientLat && clientLng
-    ? `${clientLat},${clientLng}`
-    : encodeURIComponent(clientAddress);
+  const destination =
+    clientLat != null && clientLng != null
+      ? `${clientLat},${clientLng}`
+      : encodeURIComponent(clientAddress);
 
   const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=driving`;
-  const wazeUrl = clientLat && clientLng
-    ? `https://waze.com/ul?ll=${clientLat},${clientLng}&navigate=yes`
-    : `https://waze.com/ul?q=${encodeURIComponent(clientAddress)}&navigate=yes`;
+  const wazeUrl =
+    clientLat != null && clientLng != null
+      ? `https://waze.com/ul?ll=${clientLat},${clientLng}&navigate=yes`
+      : `https://waze.com/ul?q=${encodeURIComponent(clientAddress)}&navigate=yes`;
 
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-[#EAF2FF] bg-white p-4 shadow-sm">
@@ -128,7 +181,7 @@ export function WorkerTracker({ requestId, clientLat, clientLng, clientAddress }
         <Button
           type="button"
           variant="outline"
-          onClick={stopSharing}
+          onClick={() => void stopSharing()}
           className="h-10 rounded-full border-destructive text-destructive hover:bg-destructive/5"
         >
           <X className="size-4" aria-hidden />
@@ -151,25 +204,24 @@ export function WorkerTracker({ requestId, clientLat, clientLng, clientAddress }
           </Button>
         ) : (
           <div className="flex flex-col gap-2">
-            <div className="overflow-hidden rounded-xl border border-[#EAF2FF]">
-              <iframe
-                title="Mapa ruta al cliente"
-                src={
-                  coords && clientLat && clientLng
-                    ? `https://maps.google.com/maps?saddr=${coords.lat},${coords.lng}&daddr=${clientLat},${clientLng}&output=embed`
-                    : clientLat && clientLng
-                      ? `https://maps.google.com/maps?q=${clientLat},${clientLng}&z=15&output=embed`
-                      : `https://maps.google.com/maps?q=${encodeURIComponent(clientAddress)}&z=15&output=embed`
-                }
-                className="h-52 w-full"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                allowFullScreen
-              />
-              <p className="px-3 py-1.5 text-[10px] text-[#5B6B7F]">
-                {coords ? "Ruta desde tu posición GPS actual." : "Destino del cliente."}
-              </p>
-            </div>
+            {coords || clientPosition ? (
+              <div className="overflow-hidden rounded-xl border border-[#EAF2FF]">
+                <LiveMap
+                  workerPosition={coords}
+                  clientPosition={clientPosition}
+                  workerLabel="Tu ubicación"
+                  clientLabel={clientAddress}
+                  className="h-52 w-full"
+                />
+                <p className="px-3 py-1.5 text-[10px] text-[#5B6B7F]">
+                  {coords ? "Ruta desde tu posición GPS actual." : "Destino del cliente."}
+                </p>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-[#EAF2FF] bg-[#F4F7FC] px-3 py-2.5 text-xs text-[#5B6B7F]">
+                Destino: <span className="font-medium text-[#0B1F3A]">{clientAddress}</span>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2">
               <a
                 href={googleMapsUrl}
@@ -194,4 +246,3 @@ export function WorkerTracker({ requestId, clientLat, clientLng, clientAddress }
     </div>
   );
 }
-

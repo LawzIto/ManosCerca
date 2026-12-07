@@ -3,12 +3,15 @@
 import { LoaderCircle, MapPin, Navigation, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { LiveMap } from "@/components/tracking/live-map";
 import { Button } from "@/components/ui/button";
+import { formatRelativeTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 
 interface TrackingData {
   worker_latitude: number;
   worker_longitude: number;
+  updated_at?: string | null;
 }
 
 interface Props {
@@ -26,11 +29,12 @@ interface Props {
 /**
  * Componente para el CLIENTE.
  * - Se suscribe a Supabase Realtime para recibir actualizaciones de posición del trabajador.
- * - Muestra un mapa embebido con la ubicación del trabajador en tiempo real.
+ * - Muestra un mapa interactivo Leaflet con la ubicación del trabajador en tiempo real.
  */
 export function ClientTrackingMap({
   requestId,
   workerName,
+  clientAddress,
   clientLat,
   clientLng,
   initialTracking,
@@ -38,10 +42,18 @@ export function ClientTrackingMap({
 }: Props) {
   const [tracking, setTracking] = useState<TrackingData | null>(initialTracking ?? null);
   const [open, setOpen] = useState(initiallyOpen);
-  const supabase = createClient();
+  const [now, setNow] = useState<number | null>(null);
+
+  useEffect(() => {
+    const updateClock = () => setNow(Date.now());
+    updateClock();
+    const timer = setInterval(updateClock, 30_000);
+    return () => clearInterval(timer);
+  }, []);
 
   // Suscripción Realtime a cambios en tracking_locations
   useEffect(() => {
+    const supabase = createClient();
     const channel = supabase
       .channel(`tracking-${requestId}`)
       .on(
@@ -57,32 +69,31 @@ export function ClientTrackingMap({
             setTracking(null);
           } else {
             const row = payload.new as TrackingData;
-            setTracking({ worker_latitude: row.worker_latitude, worker_longitude: row.worker_longitude });
+            setTracking({
+              worker_latitude: row.worker_latitude,
+              worker_longitude: row.worker_longitude,
+              updated_at: row.updated_at ?? new Date().toISOString(),
+            });
           }
         },
       )
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
-  }, [requestId, supabase]);
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [requestId]);
 
   const hasWorkerLocation = Boolean(tracking);
-  const hasClientLocation = Boolean(clientLat && clientLng);
+  const clientPosition =
+    clientLat != null && clientLng != null ? { lat: clientLat, lng: clientLng } : null;
+  const workerPosition = tracking
+    ? { lat: tracking.worker_latitude, lng: tracking.worker_longitude }
+    : null;
 
-  // URL del mapa embebido para el cliente (no requiere API key)
-  const buildMapUrl = () => {
-    if (!tracking) return null;
-    const { worker_latitude: wLat, worker_longitude: wLng } = tracking;
-
-    if (hasClientLocation) {
-      // Ruta entre trabajador y cliente
-      return `https://maps.google.com/maps?saddr=${wLat},${wLng}&daddr=${clientLat},${clientLng}&output=embed`;
-    }
-    // Sin coordenadas del cliente: solo posición del trabajador
-    return `https://maps.google.com/maps?q=${wLat},${wLng}&z=15&output=embed`;
-  };
-
-  const mapUrl = buildMapUrl();
+  const isStale = Boolean(
+    now && tracking?.updated_at && now - new Date(tracking.updated_at).getTime() > 5 * 60_000,
+  );
 
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-[#EAF2FF] bg-white p-4 shadow-sm">
@@ -98,12 +109,18 @@ export function ClientTrackingMap({
               : `Esperando que ${workerName} comparta su ubicación…`}
           </p>
         </div>
-        {hasWorkerLocation && (
-          <span className="flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700 shrink-0">
-            <span className="size-1.5 animate-pulse rounded-full bg-green-500" />
-            En camino
-          </span>
-        )}
+        {hasWorkerLocation &&
+          (isStale ? (
+            <span className="flex items-center gap-1.5 rounded-full bg-[#F4F7FC] px-2.5 py-1 text-xs font-medium text-[#5B6B82] shrink-0">
+              <span className="size-1.5 rounded-full bg-[#5B6B82]" />
+              Señal pausada
+            </span>
+          ) : (
+            <span className="flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700 shrink-0">
+              <span className="size-1.5 animate-pulse rounded-full bg-green-500" />
+              En camino
+            </span>
+          ))}
       </div>
 
       {!hasWorkerLocation ? (
@@ -123,28 +140,30 @@ export function ClientTrackingMap({
       ) : (
         <div className="flex flex-col gap-2">
           <div className="overflow-hidden rounded-xl border border-[#EAF2FF]">
-            {mapUrl ? (
-              <iframe
-                key={`${tracking?.worker_latitude}-${tracking?.worker_longitude}`}
-                title={`Ubicación de ${workerName}`}
-                src={mapUrl}
-                className="h-64 w-full"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                allowFullScreen
-              />
-            ) : null}
+            <LiveMap
+              workerPosition={workerPosition}
+              clientPosition={clientPosition}
+              workerLabel={workerName}
+              clientLabel={clientAddress}
+              className="h-64 w-full"
+            />
           </div>
-          <div className="flex items-center justify-between px-1">
+          <div className="flex items-center justify-between gap-2 px-1">
             <p className="text-xs text-[#5B6B7F]">
-              <span className="size-1.5 mr-1 inline-block animate-pulse rounded-full bg-green-500" />
-              Posición en tiempo real
+              <span
+                className={`size-1.5 mr-1 inline-block rounded-full ${
+                  isStale ? "bg-[#5B6B82]" : "animate-pulse bg-green-500"
+                }`}
+              />
+              {now && tracking?.updated_at
+                ? `Actualizado ${formatRelativeTime(tracking.updated_at, new Date(now))}`
+                : "Posición en tiempo real"}
             </p>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 shrink-0">
               {tracking && (
                 <a
                   href={
-                    clientLat && clientLng
+                    clientLat != null && clientLng != null
                       ? `https://www.google.com/maps/dir/?api=1&origin=${tracking.worker_latitude},${tracking.worker_longitude}&destination=${clientLat},${clientLng}&travelmode=driving`
                       : `https://www.google.com/maps/search/?api=1&query=${tracking.worker_latitude},${tracking.worker_longitude}`
                   }

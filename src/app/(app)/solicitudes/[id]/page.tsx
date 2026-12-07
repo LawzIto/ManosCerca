@@ -61,7 +61,7 @@ export default async function RequestDetailPage({ params }: PageProps<"/solicitu
   const { data: initialTracking } = isActive
     ? await supabase
         .from("tracking_locations")
-        .select("worker_latitude, worker_longitude")
+        .select("worker_latitude, worker_longitude, updated_at")
         .eq("request_id", request.id)
         .maybeSingle()
     : { data: null };

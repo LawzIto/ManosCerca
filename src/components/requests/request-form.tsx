@@ -41,6 +41,7 @@ export function RequestForm({
   );
   const [title, setTitle] = useState(values?.title ?? "");
   const [description, setDescription] = useState(values?.description ?? "");
+  const [uploadingImages, setUploadingImages] = useState(false);
 
   const { coords, setCoords } = useLocationStore();
   const { locate, locating, error: geoError } = useGeolocation(setCoords);
@@ -209,12 +210,12 @@ export function RequestForm({
         <p className="text-xs text-muted-foreground -mt-1">
           Las imágenes ayudan a los profesionales a cotizar mejor y llegar preparados.
         </p>
-        <ImageUploader fieldName="imageUrl" />
+        <ImageUploader fieldName="imageUrl" onUploadingChange={setUploadingImages} />
         <FieldError id="imageUrl-error" messages={errors?.imageUrls} />
       </div>
 
-      <Button type="submit" size="lg" className="h-11" disabled={pending}>
-        {pending ? "Publicando…" : "Publicar solicitud"}
+      <Button type="submit" size="lg" className="h-11" disabled={pending || uploadingImages}>
+        {pending ? "Publicando…" : uploadingImages ? "Subiendo fotos…" : "Publicar solicitud"}
       </Button>
     </form>
   );
