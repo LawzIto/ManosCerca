@@ -54,7 +54,7 @@ export default async function JobDetailPage({ params }: PageProps<"/trabajos/[id
 
   const isAssignedToMe = job.professional_id === profile.id;
   const myProposal = job.proposals[0];
-  const orderPrice = myProposal?.price ?? job.budget_estimate ?? 60000;
+  const orderPrice = myProposal?.price ?? job.budget_estimate ?? null;
 
   return (
     <div className="flex flex-col gap-4 pb-20 md:pb-6">
@@ -194,7 +194,7 @@ function AssignedJobSection({
   clientAddress: string;
   clientName?: string | null;
   clientRating?: number | null;
-  price: number;
+  price: number | null;
   request: React.ComponentProps<typeof RequestSummary>["request"];
 }) {
   if (status === "cancelado") {

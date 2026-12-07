@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 import { Badge } from "@/components/ui/badge";
 import { REQUEST_STATUS } from "@/lib/requests/status";

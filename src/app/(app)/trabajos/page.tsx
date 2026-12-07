@@ -50,25 +50,20 @@ export default async function AvailableJobsPage({ searchParams }: PageProps<"/tr
     if (categoryIds) jobsQuery = jobsQuery.in("category_id", categoryIds);
   }
 
-  // Consulta total para calcular conteos en chips
-  const totalQuery = workArea
-    ? supabase.rpc("get_nearby_requests").select("id, category_id")
-    : supabase.from("service_requests").select("id, category_id").eq("status", "pendiente").neq("client_id", profile.id);
-
-  const [{ data: jobs, error }, { data: allAvailable }] = await Promise.all([
+  // Conteo agregado por categoría en BD (evita traer todas las filas al servidor Next)
+  const [{ data: jobs, error }, { data: countRows, error: countsError }] = await Promise.all([
     jobsQuery,
-    totalQuery,
+    supabase.rpc("get_available_request_counts"),
   ]);
 
   if (error) throw error;
+  if (countsError) throw countsError;
 
-  const totalCount = allAvailable?.length ?? (jobs?.length ?? 0);
-
-  // Mapear categorías con sus respectivos conteos
-  const categoryCounts = (allAvailable ?? []).reduce<Record<number, number>>((acc, item) => {
-    acc[item.category_id] = (acc[item.category_id] ?? 0) + 1;
+  const categoryCounts = (countRows ?? []).reduce<Record<number, number>>((acc, row) => {
+    acc[row.category_id] = row.request_count;
     return acc;
   }, {});
+  const totalCount = (countRows ?? []).reduce((sum, row) => sum + row.request_count, 0);
 
   const enrichedCategories = (categories ?? []).map((cat) => ({
     ...cat,

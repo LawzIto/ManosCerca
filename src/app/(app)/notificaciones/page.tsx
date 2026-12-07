@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 
 import { ActionButton } from "@/components/action-button";

@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Star } from "lucide-react";
 import { useActionState, useState } from "react";
 

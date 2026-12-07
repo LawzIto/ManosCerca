@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Star } from "lucide-react";
 
 /** Estrellas de solo lectura (1–5). */

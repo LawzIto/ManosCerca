@@ -67,6 +67,8 @@ export async function cancelServiceRequest(requestId: string): Promise<{ error?:
 
   revalidatePath("/solicitudes");
   revalidatePath(`/solicitudes/${requestId}`);
+  revalidatePath("/inicio");
+  revalidatePath("/historial");
   return {};
 }
 
@@ -88,6 +90,7 @@ export async function acceptProposal(
 
   revalidatePath("/solicitudes");
   revalidatePath(`/solicitudes/${requestId}`);
+  revalidatePath("/inicio");
   return {};
 }
 
@@ -109,7 +112,11 @@ export async function updateJobStatus(
     return { error: "No se pudo actualizar el estado del trabajo." };
   }
 
+  revalidatePath("/trabajos");
   revalidatePath("/trabajos/mios");
   revalidatePath(`/trabajos/${requestId}`);
+  revalidatePath("/billetera");
+  revalidatePath("/historial");
+  revalidatePath("/", "layout");
   return {};
 }

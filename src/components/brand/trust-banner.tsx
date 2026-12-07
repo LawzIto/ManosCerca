@@ -1,5 +1,5 @@
 import { Lock, ShieldCheck } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 export function TrustBanner({
   className,

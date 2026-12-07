@@ -1,5 +1,5 @@
 import { Check, Clock, MapPin, Sparkles, Wrench, Zap } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import type { Enums } from "@/types/database";
 
 interface OrderTimelineProps {

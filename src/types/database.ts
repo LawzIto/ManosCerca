@@ -571,6 +571,13 @@ export type Database = {
         } & "the function public.distance_km with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
       format_cop: { Args: { p_amount: number }; Returns: string }
+      get_available_request_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          category_id: number
+          request_count: number
+        }[]
+      }
       get_my_phone: { Args: Record<PropertyKey, never>; Returns: string }
       get_my_stats: {
         Args: Record<PropertyKey, never>

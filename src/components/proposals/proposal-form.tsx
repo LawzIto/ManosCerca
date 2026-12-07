@@ -26,17 +26,14 @@ export function ProposalForm({ requestId, defaults }: { requestId: string; defau
     values?.price ? Number(values.price) : defaults?.price ?? "",
   );
 
-  // TODO: conectar Supabase cuando exista una tarifa de comisión por orden.
-  const netEarnings = typeof price === "number" && price > 0 ? Math.round(price * 0.85) : null;
-
   return (
     <div className="flex flex-col gap-4 rounded-2xl border-2 border-[#0866FF]/20 bg-white p-5 shadow-xs transition-all">
       <div className="flex items-center justify-between border-b border-[#E3E9F3] pb-3">
         <h3 className="text-sm font-bold text-[#0B1F3A]">
           {defaults ? "Modificar tu cotización" : "Envía tu cotización"}
         </h3>
-        <span className="rounded-full bg-[#EEF3FC] px-2.5 py-0.5 text-[11px] font-semibold text-[#0866FF]">
-          Comisión de ejemplo 15%
+        <span className="rounded-full bg-[#E3F6EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#12805C]">
+          Pago directo · Sin comisión
         </span>
       </div>
 
@@ -49,9 +46,9 @@ export function ProposalForm({ requestId, defaults }: { requestId: string; defau
             <Label htmlFor="price" className="text-xs font-medium text-[#5B6B82]">
               Tu precio propuesto ({CURRENCY})
             </Label>
-            {netEarnings != null && (
+            {typeof price === "number" && price > 0 && (
               <span className="text-xs font-semibold text-[#12805C]">
-                Neto estimado: {formatCurrency(netEarnings)}
+                {formatCurrency(price)}
               </span>
             )}
           </div>

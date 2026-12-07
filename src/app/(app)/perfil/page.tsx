@@ -22,7 +22,7 @@ export default async function ProfilePage() {
   const isProfessional = profile.role === "professional";
   const supabase = await createClient();
 
-  const [phoneResult, reviewsResult, categoriesResult, mineResult, workAreaResult] = await Promise.all([
+  const [phoneResult, reviewsResult, mineResult, workAreaResult] = await Promise.all([
     supabase.rpc("get_my_phone"),
     supabase
       .from("reviews")
@@ -32,9 +32,6 @@ export default async function ProfilePage() {
       .eq("reviewee_id", profile.id)
       .order("created_at", { ascending: false })
       .limit(10),
-    isProfessional
-      ? supabase.from("categories").select("id, slug, name").order("sort_order")
-      : null,
     isProfessional
       ? supabase.from("professional_categories").select("category_id").eq("professional_id", profile.id)
       : null,
@@ -48,7 +45,6 @@ export default async function ProfilePage() {
   ]);
 
   if (reviewsResult.error) throw reviewsResult.error;
-  if (categoriesResult?.error) throw categoriesResult.error;
   if (mineResult?.error) throw mineResult.error;
   if (workAreaResult?.error) throw workAreaResult.error;
   const workArea = workAreaResult?.data;
@@ -147,7 +143,11 @@ export default async function ProfilePage() {
       <section className="space-y-4 rounded-3xl border border-[#EAF2FF] bg-white p-6 shadow-[0_4px_20px_rgba(6,34,68,0.05)]">
         <div>
           <h2 className="text-lg font-bold text-[#062244]">Reseñas recibidas</h2>
-          <p className="text-xs text-[#5B6B7F]">Opiniones de clientes que completaron servicios contigo</p>
+          <p className="text-xs text-[#5B6B7F]">
+            {isProfessional
+              ? "Opiniones de clientes que completaron servicios contigo"
+              : "Opiniones de profesionales con los que completaste servicios"}
+          </p>
         </div>
         {reviewsResult.data.length > 0 ? (
           <ul className="flex flex-col gap-3">

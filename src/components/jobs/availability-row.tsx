@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { useEffect } from "react";
 
 import { useWorkerAvailabilityStore } from "@/stores/worker-availability-store";

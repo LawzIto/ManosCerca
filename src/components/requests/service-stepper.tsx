@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import type { Enums } from "@/types/database";
 
 type Status = Enums<"request_status">;
